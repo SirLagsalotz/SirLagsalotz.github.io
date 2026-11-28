@@ -99,6 +99,41 @@
   .loc-item:first-child { border-top: none; }
   .loc-item .name { flex: 1; font-weight: 600; }
   .loc-item .coords { font-size: 12px; color: var(--muted); display: block; font-weight: 400; }
+  .toggles.choices { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+  .toggles.choices.three { grid-template-columns: repeat(3, 1fr); }
+  .toggles.choices .toggle { min-height: 48px; font-size: 15px; padding: 6px; }
+  .sug.suggested { background: #f3f8ff; }
+
+  /* ---- printable daily sheet (matches the paper form) ---- */
+  .sheet-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; background: #fff; border-radius: var(--radius); padding: 12px; }
+  .sheet { min-width: 1000px; font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 12px; }
+  .sheet .meta { display: flex; gap: 28px; font-weight: 700; font-size: 14px; margin: 4px 0 10px; }
+  .sheet .meta span.v { font-weight: 400; border-bottom: 1px solid #000; padding: 0 10px; min-width: 120px; display: inline-block; }
+  .sheet table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  .sheet th, .sheet td { border: 1.5px solid #000; padding: 3px; text-align: center; vertical-align: middle; }
+  .sheet .fc td { text-align: left; font-weight: 700; font-size: 13px; padding: 6px; }
+  .sheet .fc .opt { font-weight: 400; margin: 0 4px; padding: 1px 6px; white-space: nowrap; display: inline-block; }
+  .sheet .fc .opt.on { border: 2px solid #000; border-radius: 50%; padding: 1px 8px; }
+  .sheet .fc .blank { display: inline-block; min-width: 50px; border-bottom: 1px solid #000; font-weight: 400; text-align: center; }
+  .sheet .grp th { background: #dcdcdc; font-size: 12px; }
+  .sheet .vert th { height: 120px; background: #dcdcdc; }
+  body.wide main { max-width: 1200px; }
+  .sheet th.v { background: #dcdcdc; }
+  .sheet th.v div { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; margin: 0 auto; font-weight: 600; }
+  .sheet td { height: 34px; }
+  .sheet td.site { text-align: left; font-weight: 600; }
+  .sheet td.cmt { text-align: left; font-size: 11px; }
+  .sheet .bottom { margin-top: 14px; font-weight: 700; font-size: 14px; }
+  .sheet .bottom span { font-weight: 400; }
+  @media print {
+    @page { size: landscape; margin: 8mm; }
+    body { background: #fff; }
+    header, nav, .no-print, .toast, #view-log, #view-history, #view-settings { display: none !important; }
+    main { max-width: none; padding: 0; }
+    .sheet-scroll { padding: 0; overflow: visible; }
+    .sheet { min-width: 0; }
+  }
+
   .sync-status { text-align: center; font-size: 14px; margin: 10px 0 4px; color: var(--muted); min-height: 20px; }
   .sync-status.ok { color: var(--ok); }
   .sync-status.wait { color: #a86b00; }
@@ -138,6 +173,10 @@
           <span>Date</span>
           <input type="date" id="date" required>
         </label>
+        <label class="field" style="margin-bottom:0">
+          <span>Operator</span>
+          <input type="text" id="operator" placeholder="Your name (remembered)" autocomplete="name">
+        </label>
       </div>
 
       <div class="card">
@@ -150,9 +189,28 @@
           </div>
           <button type="button" class="btn small" id="refreshWx" title="Refresh weather">↻</button>
         </div>
-        <label class="field">
-          <span>Snowfall (cm)</span>
-          <input type="number" id="snowCm" inputmode="decimal" min="0" step="0.5" placeholder="0">
+        <p class="hint" style="margin:-4px 0 12px">Everything below is filled in from the forecast. Change anything that's wrong.</p>
+
+        <div class="group-label">Forecast for the day</div>
+        <div class="row">
+          <label class="field"><span>High °C</span><input type="number" id="fcHigh" inputmode="decimal" step="0.5" class="sug"></label>
+          <label class="field"><span>Low °C</span><input type="number" id="fcLow" inputmode="decimal" step="0.5" class="sug"></label>
+        </div>
+        <div class="toggles choices" id="fcCondGroup" style="margin-bottom:14px"></div>
+
+        <div class="group-label">Right now at the site</div>
+        <div class="row">
+          <label class="field"><span>Air °C</span><input type="number" id="airTemp" inputmode="decimal" step="0.5" class="sug"></label>
+          <label class="field"><span>Pavement °C</span><input type="number" id="pavementTemp" inputmode="decimal" step="0.5" class="sug"></label>
+        </div>
+        <div class="group-label">Temperature trend</div>
+        <div class="toggles choices three" id="trendGroup" style="margin-bottom:14px"></div>
+        <div class="group-label">Precipitation</div>
+        <div class="toggles choices" id="precipGroup" style="margin-bottom:14px"></div>
+
+        <label class="field" style="margin-bottom:0">
+          <span>Snow accumulation (cm)</span>
+          <input type="number" id="snowCm" inputmode="decimal" min="0" step="0.5" placeholder="0" class="sug">
           <div class="suggest hidden" id="snowSuggest"></div>
         </label>
       </div>
@@ -169,9 +227,14 @@
           <label class="toggle"><input type="checkbox" id="saltLot">🅿️ Parking lot</label>
           <label class="toggle"><input type="checkbox" id="saltWalk">🚶 Walkways</label>
         </div>
-        <div class="group-label">Salt used</div>
+        <div class="group-label">De-icing material used</div>
         <div class="row">
-          <input type="number" id="saltAmt" inputmode="decimal" min="0" step="0.5" placeholder="0">
+          <label class="field"><span>Salt</span><input type="number" id="saltAmt" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
+          <label class="field"><span>Salt alt.</span><input type="number" id="saltAltAmt" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
+          <label class="field"><span>Salt/Sand</span><input type="number" id="saltSandAmt" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
+        </div>
+        <div class="row" style="align-items:center">
+          <span class="hint" style="flex:0 0 auto;margin:0">Measured in</span>
           <select id="saltUnit">
             <option value="bags">bags</option>
             <option value="kg">kg</option>
@@ -187,6 +250,7 @@
         <div class="toggles">
           <label class="toggle"><input type="checkbox" id="eqPlow">🚚 Plow truck</label>
           <label class="toggle"><input type="checkbox" id="eqBobcat">🚜 Bobcat</label>
+          <label class="toggle"><input type="checkbox" id="eqShovel">🪏 Shovel</label>
         </div>
       </div>
 
@@ -214,8 +278,9 @@
           <datalist id="helperList"></datalist>
         </label>
         <label class="field" style="margin-bottom:0">
-          <span>Notes (optional)</span>
-          <textarea id="notes" placeholder="Anything worth remembering…"></textarea>
+          <span>Comments (optional)</span>
+          <textarea id="notes" placeholder="e.g. area was plowed, salt then applied to entire area"></textarea>
+          <div class="hint">Goes in the Comments column of the printed sheet.</div>
         </label>
       </div>
 
@@ -232,6 +297,7 @@
         <label class="field" style="margin:0"><span>Month</span><input type="month" id="filterMonth"></label>
       </div>
     </div>
+    <button class="btn" id="openSheet" style="width:100%;margin-bottom:14px">📄 Daily sheet (print / PDF)</button>
     <div class="stats">
       <div class="stat"><b id="statHours">0</b><small>Hours</small></div>
       <div class="stat"><b id="statVisits">0</b><small>Visits</small></div>
@@ -246,6 +312,26 @@
       <div id="entries"></div>
     </div>
     <button class="btn ghost" id="exportCsv" style="width:100%">⬇️ Download as spreadsheet (CSV)</button>
+  </section>
+
+  <!-- ============ PRINTABLE DAILY SHEET ============ -->
+  <section id="view-sheet" class="hidden">
+    <div class="card no-print">
+      <h2>Daily sheet</h2>
+      <div class="row">
+        <label class="field"><span>Client</span><select id="sheetLoc"></select></label>
+        <label class="field"><span>Date</span><input type="date" id="sheetDate"></label>
+      </div>
+      <label class="field">
+        <span>Comments for the whole sheet (optional)</span>
+        <textarea id="sheetComment" placeholder="Printed at the bottom of the sheet"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn primary" id="printSheet" style="padding:12px">🖨️ Print / Save PDF</button>
+      </div>
+      <p class="hint">Tip: turn the phone sideways to see the whole sheet. When printing, choose "Save as PDF" to email it.</p>
+    </div>
+    <div class="sheet-scroll"><div id="sheet" class="sheet"></div></div>
   </section>
 
   <!-- ============ SETTINGS ============ -->
@@ -340,9 +426,12 @@
   // ---------- navigation ----------
   document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
   function showView(v) {
-    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
-    ["log", "history", "settings"].forEach(n => $("view-" + n).classList.toggle("hidden", n !== v));
+    const tab = v === "sheet" ? "history" : v;
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === tab));
+    ["log", "history", "settings", "sheet"].forEach(n => $("view-" + n).classList.toggle("hidden", n !== v));
+    document.body.classList.toggle("wide", v === "sheet");
     if (v === "history") { renderHistory(); syncAll(); }
+    if (v === "sheet") renderSheet();
     if (v === "settings") { renderLocList(); renderCloudCard(); }
     window.scrollTo(0, 0);
   }
@@ -357,6 +446,9 @@
     $("filterLoc").innerHTML = '<option value="">All locations</option>' +
       locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
     $("filterLoc").value = fcur;
+    const scur = $("sheetLoc").value;
+    $("sheetLoc").innerHTML = locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
+    if (scur && locById(scur)) $("sheetLoc").value = scur;
   }
 
   // ---------- geolocation ----------
@@ -395,10 +487,11 @@
 
     setWx("⏳", "--", "Loading weather…");
     const isToday = date === todayStr();
-    const base = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto`;
-    const url = isToday
-      ? `${base}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=snowfall&past_days=1&forecast_days=1`
-      : `${base}&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum&start_date=${date}&end_date=${date}`;
+    const shift = (ds, n) => { const t = new Date(ds + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto` +
+      `&hourly=temperature_2m,soil_temperature_0cm,snowfall,weather_code,wind_speed_10m` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max` +
+      `&start_date=${shift(date, -1)}&end_date=${shift(date, 1)}`;
 
     try {
       const res = await fetch(url);
@@ -406,39 +499,94 @@
       const d = await res.json();
       if (req !== wxRequest) return;
 
-      let snow, wx;
-      if (isToday) {
-        const c = d.current;
-        const [desc, icon] = wmo(c.weather_code);
-        // snowfall over the last 24 hours (up to now)
-        const nowIdx = d.hourly.time.findIndex(t => t > c.time);
-        const end = nowIdx === -1 ? d.hourly.time.length : nowIdx;
-        snow = d.hourly.snowfall.slice(Math.max(0, end - 24), end).reduce((a, b) => a + (b || 0), 0);
-        wx = { code: c.weather_code, desc, icon, temp: round(c.temperature_2m), feels: round(c.apparent_temperature), wind: Math.round(c.wind_speed_10m) };
-        setWx(icon, `${wx.temp}°C`, `${desc} · feels like ${wx.feels}°C · wind ${wx.wind} km/h`);
-      } else {
-        const dd = d.daily;
-        const [desc, icon] = wmo(dd.weather_code[0]);
-        snow = dd.snowfall_sum[0] || 0;
-        wx = { code: dd.weather_code[0], desc, icon, temp: round(dd.temperature_2m_min[0]), high: round(dd.temperature_2m_max[0]) };
-        setWx(icon, `${wx.temp}° / ${wx.high}°C`, `${desc} · low / high for the day`);
-      }
-      snow = round(snow);
-      currentWx = { ...wx, suggestedSnow: snow };
-      $("snowSuggest").textContent = isToday
-        ? `Forecast says ${snow} cm in the last 24 h. Tap to use it.`
-        : `Forecast says ${snow} cm that day. Tap to use it.`;
+      // which hour to describe: now (today), else the start time, else noon
+      const hh = isToday ? new Date().getHours()
+        : $("startTime").value ? Number($("startTime").value.slice(0, 2)) : 12;
+      const H = d.hourly;
+      let i = H.time.indexOf(`${date}T${String(hh).padStart(2, "0")}:00`);
+      if (i < 0) i = H.time.findIndex(t => t.startsWith(date));
+      const di = d.daily.time.indexOf(date);
+
+      const air = round(H.temperature_2m[i]);
+      const pave = H.soil_temperature_0cm[i] != null ? round(H.soil_temperature_0cm[i]) : null;
+      const later = H.temperature_2m[Math.min(i + 3, H.time.length - 1)];
+      const diff = later - H.temperature_2m[i];
+      const trend = diff > 1 ? "Rising" : diff < -1 ? "Falling" : "Steady";
+      const snow = round(H.snowfall.slice(Math.max(0, i - 23), i + 1).reduce((a, b) => a + (b || 0), 0));
+      const wind = Math.round(H.wind_speed_10m[i]);
+      const code = H.weather_code[i];
+      const [desc, icon] = wmo(code);
+      const high = round(d.daily.temperature_2m_max[di]), low = round(d.daily.temperature_2m_min[di]);
+      const fcCond = precipFrom(d.daily.weather_code[di], d.daily.wind_speed_10m_max[di], 0) || "Clear";
+      const precip = precipFrom(code, wind, snow);
+
+      setWx(icon, `${air}°C`, `${desc} · wind ${wind} km/h · today ${low}° to ${high}°`);
+      currentWx = { code, desc, icon, temp: air, wind, high, low, suggestedSnow: snow };
+
+      suggest("fcHigh", high); suggest("fcLow", low); suggestChoice("fcCond", fcCond);
+      suggest("airTemp", air); if (pave != null) suggest("pavementTemp", pave);
+      suggestChoice("trend", trend); if (precip) suggestChoice("precip", precip);
+      suggest("snowCm", snow);
+      $("snowSuggest").textContent = `Forecast says ${snow} cm in the 24 h before ${isToday ? "now" : String(hh).padStart(2, "0") + ":00"}. Tap to use it.`;
       $("snowSuggest").classList.remove("hidden");
-      if ($("snowCm").value === "" ) $("snowCm").value = snow;
     } catch {
       if (req !== wxRequest) return;
       setWx("⚠️", "--", "Couldn't load weather. Check signal and tap ↻.");
     }
   }
-  $("snowSuggest").addEventListener("click", () => { if (currentWx) $("snowCm").value = currentWx.suggestedSnow; });
+
+  // Map a weather code to one of the paper form's choices
+  function precipFrom(code, wind, recentSnow) {
+    if ([56, 57, 66, 67].includes(code)) return "Freezing Rain";
+    if ([75, 86].includes(code)) return "Heavy Snow";
+    if ([71, 73, 77, 85].includes(code)) return wind >= 30 ? "Drifting Snow" : "Light Snow";
+    if (wind >= 30 && recentSnow > 0) return "Drifting Snow";
+    if ([0, 1, 2, 3, 45, 48].includes(code)) return "Clear";
+    return "";   // rain etc.: none of the paper form's boxes
+  }
+
+  // ---------- suggested values (filled from forecast until he changes them) ----------
+  const CONDITIONS = ["Clear", "Drifting Snow", "Light Snow", "Heavy Snow", "Freezing Rain"];
+  const TRENDS = [["Rising", "↑ Rising"], ["Steady", "→ Steady"], ["Falling", "↓ Falling"]];
+  function buildChoices(boxId, name, opts) {
+    $(boxId).innerHTML = opts.map(o => {
+      const [v, label] = Array.isArray(o) ? o : [o, o];
+      return `<label class="toggle"><input type="radio" name="${name}" value="${esc(v)}">${esc(label)}</label>`;
+    }).join("");
+    $(boxId).addEventListener("change", () => { $(boxId).dataset.touched = "1"; });
+  }
+  buildChoices("fcCondGroup", "fcCond", CONDITIONS);
+  buildChoices("trendGroup", "trend", TRENDS);
+  buildChoices("precipGroup", "precip", CONDITIONS);
+  const choiceBox = { fcCond: "fcCondGroup", trend: "trendGroup", precip: "precipGroup" };
+  const getChoice = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value || "";
+  function setChoice(name, v) { document.querySelectorAll(`input[name="${name}"]`).forEach(r => r.checked = r.value === v); }
+  function suggestChoice(name, v) { if (!$(choiceBox[name]).dataset.touched) setChoice(name, v); }
+  function suggest(id, v) {
+    const el = $(id);
+    if (el.dataset.touched || v == null || Number.isNaN(v)) return;
+    el.value = v; el.classList.add("suggested");
+  }
+  document.querySelectorAll(".sug").forEach(el => el.addEventListener("input", () => {
+    el.dataset.touched = "1"; el.classList.remove("suggested");
+  }));
+  function clearSuggestions() {
+    document.querySelectorAll(".sug").forEach(el => { el.value = ""; delete el.dataset.touched; el.classList.remove("suggested"); });
+    Object.keys(choiceBox).forEach(n => { setChoice(n, ""); delete $(choiceBox[n]).dataset.touched; });
+  }
+  function markAllTouched() {
+    document.querySelectorAll(".sug").forEach(el => { el.dataset.touched = "1"; el.classList.remove("suggested"); });
+    Object.values(choiceBox).forEach(b => $(b).dataset.touched = "1");
+  }
+
+  $("snowSuggest").addEventListener("click", () => {
+    if (!currentWx) return;
+    $("snowCm").value = currentWx.suggestedSnow; delete $("snowCm").dataset.touched; $("snowCm").classList.add("suggested");
+  });
   $("refreshWx").addEventListener("click", loadWeather);
-  $("location").addEventListener("change", () => { if (!editingId) $("snowCm").value = ""; loadWeather(); });
-  $("date").addEventListener("change", () => { if (!editingId) $("snowCm").value = ""; loadWeather(); });
+  $("location").addEventListener("change", () => { if (!editingId) clearSuggestions(); loadWeather(); });
+  $("date").addEventListener("change", () => { if (!editingId) clearSuggestions(); loadWeather(); });
+  $("startTime").addEventListener("change", () => { if (!editingId && $("date").value !== todayStr()) loadWeather(); });
 
   // ---------- hours ----------
   function calcHours() {
@@ -463,12 +611,16 @@
   }
 
   // ---------- form ----------
-  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "withSomeone"];
+  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "eqShovel", "withSomeone"];
+  const KEY_OPERATOR = "snowplow.operator.v1";
+  const numOrNull = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
 
   function resetForm(keepLocation) {
     const loc = $("location").value;
     $("entryForm").reset();
+    clearSuggestions();
     $("date").value = todayStr();
+    $("operator").value = localStorage.getItem(KEY_OPERATOR) || "";
     if (keepLocation) $("location").value = loc;
     $("helperWrap").classList.add("hidden");
     $("snowSuggest").classList.add("hidden");
@@ -483,8 +635,10 @@
     ev.preventDefault();
     const loc = locById($("location").value);
     if (!loc) return toast("Pick a location first", "var(--danger)");
-    if (!["plowLot", "plowWalk", "saltLot", "saltWalk"].some(id => $(id).checked))
+    if (!["plowLot", "plowWalk", "saltLot", "saltWalk", "eqShovel"].some(id => $(id).checked))
       return toast("Mark what was plowed or salted", "var(--danger)");
+    const operator = $("operator").value.trim();
+    if (operator) localStorage.setItem(KEY_OPERATOR, operator);
 
     const prev = editingId ? entries.find(e => e.id === editingId) : null;
     const entry = {
@@ -497,8 +651,14 @@
       snowCm: num($("snowCm").value),
       plowLot: $("plowLot").checked, plowWalk: $("plowWalk").checked,
       saltLot: $("saltLot").checked, saltWalk: $("saltWalk").checked,
-      saltAmt: num($("saltAmt").value), saltUnit: $("saltUnit").value,
-      eqPlow: $("eqPlow").checked, eqBobcat: $("eqBobcat").checked,
+      operator,
+      fcHigh: numOrNull($("fcHigh").value), fcLow: numOrNull($("fcLow").value), fcCond: getChoice("fcCond"),
+      airTemp: numOrNull($("airTemp").value), pavementTemp: numOrNull($("pavementTemp").value),
+      trend: getChoice("trend"), precip: getChoice("precip"),
+      saltAmt: num($("saltAmt").value), saltAltAmt: num($("saltAltAmt").value), saltSandAmt: num($("saltSandAmt").value),
+      saltUnit: $("saltUnit").value,
+      eqPlow: $("eqPlow").checked, eqBobcat: $("eqBobcat").checked, eqShovel: $("eqShovel").checked,
+      dayComment: prev?.dayComment || "",
       startTime: $("startTime").value, endTime: $("endTime").value,
       hours: num($("hours").value),
       withSomeone: $("withSomeone").checked,
@@ -526,7 +686,14 @@
     $("snowCm").value = e.snowCm;
     CHECKS.forEach(k => $(k).checked = !!e[k]);
     $("saltAmt").value = e.saltAmt || "";
+    $("saltAltAmt").value = e.saltAltAmt || "";
+    $("saltSandAmt").value = e.saltSandAmt || "";
     $("saltUnit").value = e.saltUnit || "bags";
+    $("operator").value = e.operator || "";
+    const fill = (id, v) => { $(id).value = v ?? ""; };
+    fill("fcHigh", e.fcHigh); fill("fcLow", e.fcLow); fill("airTemp", e.airTemp ?? e.weather?.temp); fill("pavementTemp", e.pavementTemp);
+    setChoice("fcCond", e.fcCond || ""); setChoice("trend", e.trend || ""); setChoice("precip", e.precip || "");
+    markAllTouched();
     $("startTime").value = e.startTime || "";
     $("endTime").value = e.endTime || "";
     $("hours").value = e.hours;
@@ -538,7 +705,7 @@
     currentWx = e.weather;
     if (e.weather) {
       const w = e.weather;
-      setWx(w.icon, w.high != null ? `${w.temp}° / ${w.high}°C` : `${w.temp}°C`, `${w.desc} (saved with entry)`);
+      setWx(w.icon, `${e.airTemp ?? w.temp}°C`, `${w.desc} (saved with entry)`);
     } else setWx("🌨️", "--", "No weather was saved with this entry");
     $("snowSuggest").classList.add("hidden");
   }
@@ -570,10 +737,13 @@
     $("statSnow").textContent = round(list.reduce((a, e) => a + e.snowCm, 0));
 
     const salt = {};
-    list.forEach(e => { if (e.saltAmt) salt[e.saltUnit] = (salt[e.saltUnit] || 0) + e.saltAmt; });
+    const addSalt = (label, amt, unit) => { if (amt) { const k = `${label} (${unit})`; salt[k] = (salt[k] || 0) + amt; } };
+    list.forEach(e => {
+      addSalt("Salt", e.saltAmt, e.saltUnit); addSalt("Salt alt.", e.saltAltAmt, e.saltUnit); addSalt("Salt/Sand", e.saltSandAmt, e.saltUnit);
+    });
     const saltKeys = Object.keys(salt);
     $("saltSummary").innerHTML = saltKeys.length
-      ? saltKeys.map(u => `<span class="chip blue">${round(salt[u], 2)} ${esc(u)}</span>`).join("")
+      ? saltKeys.map(k => `<span class="chip blue">${esc(k.replace(/ \((.*)\)$/, ""))}: ${round(salt[k], 2)} ${esc(k.match(/\((.*)\)$/)[1])}</span>`).join("")
       : '<span class="hint">None recorded</span>';
 
     if (!list.length) { $("entries").innerHTML = '<p class="hint">No entries yet.</p>'; return; }
@@ -584,10 +754,14 @@
         ...workChips(e).map(t => `<span class="chip blue">${esc(t)}</span>`),
         `<span class="chip">⏱ ${e.hours} h${e.startTime && e.endTime ? ` (${e.startTime}–${e.endTime})` : ""}</span>`,
         `<span class="chip">❄️ ${e.snowCm} cm</span>`,
-        e.saltAmt ? `<span class="chip">🧂 ${e.saltAmt} ${esc(e.saltUnit)}</span>` : "",
+        e.saltAmt ? `<span class="chip">🧂 Salt ${e.saltAmt} ${esc(e.saltUnit)}</span>` : "",
+        e.saltAltAmt ? `<span class="chip">🧂 Salt alt. ${e.saltAltAmt} ${esc(e.saltUnit)}</span>` : "",
+        e.saltSandAmt ? `<span class="chip">🧂 Salt/Sand ${e.saltSandAmt} ${esc(e.saltUnit)}</span>` : "",
         e.eqPlow ? '<span class="chip">🚚 Plow</span>' : "",
         e.eqBobcat ? '<span class="chip">🚜 Bobcat</span>' : "",
-        w ? `<span class="chip">${w.icon} ${w.temp}°C ${esc(w.desc)}</span>` : "",
+        e.eqShovel ? '<span class="chip">🪏 Shovel</span>' : "",
+        w ? `<span class="chip">${w.icon} ${e.airTemp ?? w.temp}°C${e.precip ? " · " + esc(e.precip) : ""}</span>` : "",
+        e.operator ? `<span class="chip">👷 ${esc(e.operator)}</span>` : "",
         e.withSomeone ? `<span class="chip">👥 ${esc(e.helper || "Helper")}</span>` : "",
       ].join("");
       return `<div class="entry">
@@ -618,6 +792,102 @@
   $("filterLoc").addEventListener("change", renderHistory);
   $("filterMonth").addEventListener("change", renderHistory);
 
+  // ---------- printable daily sheet (same layout as the paper form) ----------
+  function sheetEntries() {
+    const loc = $("sheetLoc").value, date = $("sheetDate").value;
+    return entries.filter(e => e.locationId === loc && e.date === date)
+      .sort((a, b) => (a.startTime || "").localeCompare(b.startTime || "") || a.createdAt.localeCompare(b.createdAt));
+  }
+  function autoComment(e) {
+    const where = (a, b) => a && b ? "entire area" : a ? "parking lot" : b ? "walkways" : "";
+    const parts = [];
+    const p = where(e.plowLot, e.plowWalk), s = where(e.saltLot, e.saltWalk);
+    if (p) parts.push(`${p === "entire area" ? "area" : p} was plowed`);
+    if (e.eqShovel && !p) parts.push("walkways were shoveled");
+    if (s) parts.push(`salt ${parts.length ? "then " : ""}applied to ${s}`);
+    const eq = [e.eqPlow && "plow truck", e.eqBobcat && "bobcat", e.eqShovel && "shovel"].filter(Boolean);
+    let txt = parts.join(", ");
+    if (eq.length) txt += (txt ? " " : "") + `(${eq.join(", ")})`;
+    if (e.withSomeone) txt += `. With ${e.helper || "helper"}`;
+    return txt ? txt[0].toUpperCase() + txt.slice(1) : "";
+  }
+  function renderSheet() {
+    const loc = locById($("sheetLoc").value);
+    const date = $("sheetDate").value;
+    const list = sheetEntries();
+    const first = list.find(e => e.fcHigh != null || e.fcCond) || list[0] || {};
+    const people = [...new Set(list.flatMap(e => [e.operator, e.withSomeone ? e.helper : ""]).filter(Boolean))];
+    const dayComment = list.map(e => e.dayComment).find(Boolean) || "";
+    if (document.activeElement !== $("sheetComment")) $("sheetComment").value = dayComment;
+    $("sheetComment").disabled = !list.length;
+
+    const tick = (b) => b ? "✓" : "";
+    const t = (v) => v == null || v === "" ? "" : `${v}°`;
+    const amt = (v, u) => v ? `${v}<br><small>${esc(u)}</small>` : "";
+    const trendSym = { Rising: "↑", Steady: "→", Falling: "↓" };
+    const dateTxt = date ? new Date(date + "T12:00:00").toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) : "";
+
+    const rowHtml = (e) => e ? `<tr>
+        <td class="site">${esc(e.locationName)}</td>
+        <td>${esc(e.startTime)}</td><td>${esc(e.endTime)}</td>
+        <td>${t(e.airTemp ?? e.weather?.temp)}</td><td>${t(e.pavementTemp)}</td><td>${trendSym[e.trend] || ""}</td>
+        <td>${e.snowCm ? e.snowCm + " cm" : ""}</td>
+        ${CONDITIONS.map(c => `<td>${tick(e.precip === c)}</td>`).join("")}
+        <td>${amt(e.saltAmt, e.saltUnit)}</td><td>${amt(e.saltAltAmt, e.saltUnit)}</td><td>${amt(e.saltSandAmt, e.saltUnit)}</td>
+        <td>${tick(e.plowLot || e.plowWalk || e.eqPlow || e.eqBobcat)}</td><td>${tick(e.eqShovel)}</td>
+        <td class="cmt">${esc(e.notes || autoComment(e))}</td>
+      </tr>` : `<tr>${"<td></td>".repeat(18)}</tr>`;
+    const rows = list.map(rowHtml);
+    while (rows.length < 8) rows.push(rowHtml(null));
+
+    const v = (txt) => `<span class="v">${esc(txt)}</span>`;
+    const vh = (txt) => `<th class="v"><div>${txt}</div></th>`;
+    $("sheet").innerHTML = `
+      <div class="meta"><div>Client: ${v(loc ? loc.name : "")}</div><div>Date: ${v(dateTxt)}</div><div>Operator: ${v(people.join(", "))}</div></div>
+      <table>
+        <colgroup><col style="width:11%">${'<col style="width:4.5%">'.repeat(2)}${'<col style="width:3.8%">'.repeat(3)}<col style="width:4.5%">
+          ${'<col style="width:3.4%">'.repeat(5)}${'<col style="width:4.4%">'.repeat(3)}${'<col style="width:3.4%">'.repeat(2)}<col></colgroup>
+        <tr class="fc"><td colspan="18">
+          Forecasted day-time high: <span class="blank">${t(first.fcHigh)}</span>
+          &nbsp; Forecasted day-time low: <span class="blank">${t(first.fcLow)}</span>
+          &nbsp; Forecast (circle one): ${CONDITIONS.map(c => `<span class="opt${first.fcCond === c ? " on" : ""}">${c}</span>`).join("")}
+        </td></tr>
+        <tr class="grp">
+          <th rowspan="3" style="vertical-align:bottom;font-size:14px">SITE</th>
+          <th colspan="2" rowspan="2">TIME</th>
+          <th colspan="9">CURRENT WEATHER</th>
+          <th colspan="5">SNOW &amp; ICE REMOVAL ACTIVITIES</th>
+          <th rowspan="3" style="vertical-align:bottom;font-size:14px">COMMENTS</th>
+        </tr>
+        <tr class="grp">
+          <th colspan="3">Temperature</th>
+          <th rowspan="2" class="v" style="height:120px"><div>Accumulation of Snow Fall</div></th>
+          <th colspan="5">Precipitation</th>
+          <th colspan="3">Quantity of De-Icing Material Applied</th>
+          <th colspan="2">Snow Removal</th>
+        </tr>
+        <tr class="vert">${vh("Start")}${vh("Finish")}${vh("Air")}${vh("Pavement")}${vh("Trend")}
+          ${CONDITIONS.map(c => vh(c)).join("")}${vh("Salt")}${vh("Salt Alternative")}${vh("Salt/Sand")}${vh("Plow")}${vh("Shovel")}</tr>
+        ${rows.join("")}
+      </table>
+      <div class="bottom">Comments: <span>${esc(dayComment)}</span></div>
+      ${list.length ? "" : '<p class="no-print hint">No entries for this client on this date.</p>'}`;
+  }
+  $("openSheet").addEventListener("click", () => {
+    const latest = filtered()[0];
+    $("sheetLoc").value = $("filterLoc").value || latest?.locationId || locations[0]?.id || "";
+    $("sheetDate").value = latest && (!$("filterLoc").value || latest.locationId === $("filterLoc").value) ? latest.date : todayStr();
+    showView("sheet");
+  });
+  $("sheetLoc").addEventListener("change", renderSheet);
+  $("sheetDate").addEventListener("change", renderSheet);
+  $("sheetComment").addEventListener("change", () => {
+    const txt = $("sheetComment").value.trim(), now = new Date().toISOString();
+    sheetEntries().forEach(e => { e.dayComment = txt; e.updatedAt = now; queuePut(e, true); });
+    save(KEY_ENTRIES, entries); flushOutbox(); renderSheet(); toast("Sheet comment saved");
+  });
+  $("printSheet").addEventListener("click", () => window.print());
+
   // ---------- CSV export ----------
   function download(name, text, type) {
     const a = document.createElement("a");
@@ -627,13 +897,17 @@
   }
   $("exportCsv").addEventListener("click", () => {
     const yn = (b) => b ? "Yes" : "No";
-    const head = ["Date", "Location", "Weather", "Temp (°C)", "Snowfall (cm)", "Plowed lot", "Plowed walkways",
-      "Salted lot", "Salted walkways", "Salt amount", "Salt unit", "Plow truck", "Bobcat",
-      "Start", "End", "Hours", "Worked with someone", "Helper", "Notes"];
+    const head = ["Date", "Client / Site", "Operator", "Forecast high (°C)", "Forecast low (°C)", "Forecast",
+      "Start", "Finish", "Hours", "Air (°C)", "Pavement (°C)", "Trend", "Snow accumulation (cm)", "Precipitation",
+      "Plowed lot", "Plowed walkways", "Salted lot", "Salted walkways",
+      "Salt", "Salt alternative", "Salt/Sand", "Unit", "Plow truck", "Bobcat", "Shovel",
+      "Worked with someone", "Helper", "Comments", "Sheet comments"];
     const rows = filtered().slice().reverse().map(e => [
-      e.date, e.locationName, e.weather?.desc || "", e.weather?.temp ?? "", e.snowCm,
-      yn(e.plowLot), yn(e.plowWalk), yn(e.saltLot), yn(e.saltWalk), e.saltAmt, e.saltUnit,
-      yn(e.eqPlow), yn(e.eqBobcat), e.startTime, e.endTime, e.hours, yn(e.withSomeone), e.helper, e.notes,
+      e.date, e.locationName, e.operator, e.fcHigh, e.fcLow, e.fcCond,
+      e.startTime, e.endTime, e.hours, e.airTemp ?? e.weather?.temp, e.pavementTemp, e.trend, e.snowCm, e.precip,
+      yn(e.plowLot), yn(e.plowWalk), yn(e.saltLot), yn(e.saltWalk),
+      e.saltAmt, e.saltAltAmt, e.saltSandAmt, e.saltUnit, yn(e.eqPlow), yn(e.eqBobcat), yn(e.eqShovel),
+      yn(e.withSomeone), e.helper, e.notes, e.dayComment,
     ]);
     const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
     download(`snowplow-${todayStr()}.csv`, "﻿" + csv, "text/csv");
@@ -852,6 +1126,7 @@
   renderLocationSelects();
   renderHelperList();
   $("date").value = todayStr();
+  $("operator").value = localStorage.getItem(KEY_OPERATOR) || "";
   $("filterMonth").value = todayStr().slice(0, 7);
   renderSync();
   syncAll();
