@@ -263,6 +263,8 @@
     <div class="card">
       <h2>Cloud backup</h2>
       <p id="cloudState" style="margin-top:0;font-weight:600"></p>
+      <p id="cloudError" class="hint hidden" style="color:var(--danger);word-break:break-word"></p>
+      <p id="cloudApi" class="hint" style="word-break:break-all"></p>
       <div class="row" id="cloudButtons">
         <button class="btn" id="syncNow">Sync now</button>
         <button class="btn ghost" id="copyLink">Copy setup link</button>
@@ -733,11 +735,19 @@
       headers: { "Authorization": "Bearer " + cloud.key, ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (res.status === 401) throw Object.assign(new Error("badkey"), { kind: "badkey" });
-    if (!res.ok) throw Object.assign(new Error("server " + res.status), { kind: "error" });
+    if (res.status === 401) throw Object.assign(new Error("Wrong password (401)"), { kind: "badkey" });
+    if (!res.ok) {
+      let msg = ""; try { msg = (await res.json()).error || ""; } catch {}
+      throw Object.assign(new Error(`Server error ${res.status}${msg ? ": " + msg : ""}`), { kind: "error" });
+    }
     return res.json();
   }
-  const failKind = (err) => err.kind || "offline";   // fetch() throwing = no signal
+  let lastError = "";
+  const failKind = (err) => {                          // fetch() throwing = no signal or blocked
+    lastError = (err && err.message) || String(err);
+    if (!err.kind) lastError = `Couldn't reach ${cloud ? cloud.api : "cloud"} (${lastError})`;
+    return err.kind || "offline";
+  };
 
   function flushOutbox() {
     if (!cloud) { renderSync(); return Promise.resolve(); }
@@ -796,7 +806,7 @@
     try { await flushOutbox(); if (syncState === "ok") { await pullFromCloud(); await flushOutbox(); } } catch {}
   }
 
-  function setSync(s) { syncState = s; renderSync(); }
+  function setSync(s) { syncState = s; if (s === "ok") lastError = ""; renderSync(); }
   function renderSync() {
     const n = Object.keys(outbox).length;
     const el = $("syncStatus");
@@ -820,9 +830,13 @@
     $("cloudState").textContent = !cloud ? "Not connected. Entries are only on this phone."
       : syncState === "badkey" ? "⚠️ Connected, but the password is wrong"
       : n ? `Connected · ${n} waiting to upload` : "Connected ✓";
+    const detail = cloud && syncState !== "ok" && lastError ? `Last problem: ${lastError}` : "";
+    $("cloudError").textContent = detail;
+    $("cloudError").classList.toggle("hidden", !detail);
+    $("cloudApi").textContent = cloud ? `Cloud address: ${cloud.api}` : "";
     $("cloudButtons").classList.toggle("hidden", !cloud);
   }
-  $("syncNow").addEventListener("click", async () => { await syncAll(); toast(syncState === "ok" ? "Synced ✓" : "Couldn't reach the cloud", syncState === "ok" ? "" : "var(--danger)"); });
+  $("syncNow").addEventListener("click", async () => { await syncAll(); toast(syncState === "ok" ? "Synced ✓" : "Sync failed. See the message above.", syncState === "ok" ? "" : "var(--danger)"); });
   $("copyLink").addEventListener("click", async () => {
     const link = setupLink(), box = $("setupLinkBox");
     box.value = link; box.classList.remove("hidden"); box.select();
