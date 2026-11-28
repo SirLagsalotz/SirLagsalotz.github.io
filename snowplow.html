@@ -294,7 +294,15 @@
           <label class="toggle"><input type="checkbox" id="eqPlow">🚚 Plow truck</label>
           <label class="toggle"><input type="checkbox" id="eqBobcat">🚜 Bobcat</label>
           <label class="toggle"><input type="checkbox" id="eqShovel">🪏 Shovel</label>
+          <label class="toggle"><input type="checkbox" id="eqBlower">🌬️ Snow blower</label>
         </div>
+        <div class="row" style="margin-top:12px">
+          <label class="field hidden" id="plowHoursWrap" style="margin-bottom:0"><span>🚚 Plow truck hours</span>
+            <input type="number" id="plowHours" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <label class="field hidden" id="bobcatHoursWrap" style="margin-bottom:0"><span>🚜 Bobcat hours</span>
+            <input type="number" id="bobcatHours" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        </div>
+        <div class="hint hidden" id="eqHoursHint">Starts at the total time on site. Change it, or put 0.</div>
       </div>
 
       <div class="card">
@@ -644,7 +652,26 @@
     let mins = (eh * 60 + em) - (sh * 60 + sm);
     if (mins < 0) mins += 24 * 60; // worked past midnight
     $("hours").value = round(mins / 60, 2);
+    syncEqHours();
   }
+
+  // ---------- hours per machine (plow truck / bobcat) ----------
+  const EQ_HOURS = [["eqPlow", "plowHours", "plowHoursWrap"], ["eqBobcat", "bobcatHours", "bobcatHoursWrap"]];
+  function syncEqHours() {
+    let any = false;
+    for (const [tog, inp, wrap] of EQ_HOURS) {
+      const on = $(tog).checked; any = any || on;
+      $(wrap).classList.toggle("hidden", !on);
+      if (!on) { $(inp).value = ""; delete $(inp).dataset.touched; }
+      else if (!$(inp).dataset.touched) $(inp).value = $("hours").value;
+    }
+    $("eqHoursHint").classList.toggle("hidden", !any);
+  }
+  EQ_HOURS.forEach(([tog, inp]) => {
+    $(tog).addEventListener("change", syncEqHours);
+    $(inp).addEventListener("input", () => { $(inp).dataset.touched = "1"; });
+  });
+  $("hours").addEventListener("input", syncEqHours);
   $("startTime").addEventListener("change", calcHours);
   $("endTime").addEventListener("change", calcHours);
   $("startTime").addEventListener("input", calcHours);
@@ -684,7 +711,7 @@
   }
 
   // ---------- form ----------
-  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "eqShovel", "obstruction", "withSomeone"];
+  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "eqShovel", "eqBlower", "obstruction", "withSomeone"];
   const KEY_OPERATOR = "snowplow.operator.v1";
   const numOrNull = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
 
@@ -697,6 +724,7 @@
     if (keepLocation) $("location").value = loc;
     $("helperWrap").classList.add("hidden");
     $("overnightNote").classList.add("hidden");
+    EQ_HOURS.forEach(([, inp]) => delete $(inp).dataset.touched); syncEqHours();
     $("snowSuggest").classList.add("hidden");
     editingId = null;
     $("editingBanner").classList.add("hidden");
@@ -709,7 +737,7 @@
     ev.preventDefault();
     const loc = locById($("location").value);
     if (!loc) return toast("Pick a location first", "var(--danger)");
-    if (!["plowLot", "plowWalk", "saltLot", "saltWalk", "eqShovel"].some(id => $(id).checked))
+    if (!["plowLot", "plowWalk", "saltLot", "saltWalk", "eqShovel", "eqBlower"].some(id => $(id).checked))
       return toast("Mark what was plowed or salted", "var(--danger)");
     const operator = $("operator").value.trim();
     if (operator) localStorage.setItem(KEY_OPERATOR, operator);
@@ -731,7 +759,9 @@
       trend: getChoice("trend"), precip: getChoice("precip"),
       saltAmt: num($("saltAmt").value), saltAltAmt: num($("saltAltAmt").value), saltSandAmt: num($("saltSandAmt").value),
       saltUnit: $("saltUnit").value,
-      eqPlow: $("eqPlow").checked, eqBobcat: $("eqBobcat").checked, eqShovel: $("eqShovel").checked,
+      eqPlow: $("eqPlow").checked, eqBobcat: $("eqBobcat").checked, eqShovel: $("eqShovel").checked, eqBlower: $("eqBlower").checked,
+      plowHours: $("eqPlow").checked ? num($("plowHours").value) : null,
+      bobcatHours: $("eqBobcat").checked ? num($("bobcatHours").value) : null,
       obstruction: $("obstruction").checked, overnight: isOvernight($("startTime").value, $("endTime").value),
       dayComment: prev?.dayComment || "",
       startTime: $("startTime").value, endTime: $("endTime").value,
@@ -773,6 +803,10 @@
     $("endTime").value = e.endTime || "";
     $("hours").value = e.hours;
     calcHours(); $("hours").value = e.hours;
+    EQ_HOURS.forEach(([, inp]) => { $(inp).dataset.touched = "1"; });
+    syncEqHours();
+    $("plowHours").value = e.eqPlow ? (e.plowHours ?? e.hours) : "";
+    $("bobcatHours").value = e.eqBobcat ? (e.bobcatHours ?? e.hours) : "";
     $("helper").value = e.helper || "";
     $("helperWrap").classList.toggle("hidden", !e.withSomeone);
     $("notes").value = e.notes || "";
@@ -834,9 +868,10 @@
         e.saltAmt ? `<span class="chip">🧂 Salt ${e.saltAmt} ${esc(e.saltUnit)}</span>` : "",
         e.saltAltAmt ? `<span class="chip">🧂 Salt alt. ${e.saltAltAmt} ${esc(e.saltUnit)}</span>` : "",
         e.saltSandAmt ? `<span class="chip">🧂 Salt/Sand ${e.saltSandAmt} ${esc(e.saltUnit)}</span>` : "",
-        e.eqPlow ? '<span class="chip">🚚 Plow</span>' : "",
-        e.eqBobcat ? '<span class="chip">🚜 Bobcat</span>' : "",
+        e.eqPlow ? `<span class="chip">🚚 Plow${e.plowHours != null ? " " + e.plowHours + " h" : ""}</span>` : "",
+        e.eqBobcat ? `<span class="chip">🚜 Bobcat${e.bobcatHours != null ? " " + e.bobcatHours + " h" : ""}</span>` : "",
         e.eqShovel ? '<span class="chip">🪏 Shovel</span>' : "",
+        e.eqBlower ? '<span class="chip">🌬️ Snow blower</span>' : "",
         w ? `<span class="chip">${w.icon} ${e.airTemp ?? w.temp}°C${e.precip ? " · " + esc(e.precip) : ""}</span>` : "",
         e.operator ? `<span class="chip">👷 ${esc(e.operator)}</span>` : "",
         e.withSomeone ? `<span class="chip">👥 ${esc(e.helper || "Helper")}</span>` : "",
@@ -880,9 +915,9 @@
     const parts = [];
     const p = where(e.plowLot, e.plowWalk), s = where(e.saltLot, e.saltWalk);
     if (p) parts.push(`${p === "entire area" ? "area" : p} was plowed`);
-    if (e.eqShovel && !p) parts.push("walkways were shoveled");
+    if ((e.eqShovel || e.eqBlower) && !p) parts.push(`walkways were cleared${e.eqBlower ? " with snow blower" : ""}`);
     if (s) parts.push(`salt ${parts.length ? "then " : ""}applied to ${s}`);
-    const eq = [e.eqPlow && "plow truck", e.eqBobcat && "bobcat", e.eqShovel && "shovel"].filter(Boolean);
+    const eq = [e.eqPlow && `plow truck${e.plowHours != null ? " " + e.plowHours + " h" : ""}`, e.eqBobcat && `bobcat${e.bobcatHours != null ? " " + e.bobcatHours + " h" : ""}`, e.eqShovel && "shovel", e.eqBlower && "snow blower"].filter(Boolean);
     let txt = parts.join(", ");
     if (eq.length) txt += (txt ? " " : "") + `(${eq.join(", ")})`;
     if (e.obstruction) txt += (txt ? ". " : "") + "Car/obstruction on site";
@@ -978,13 +1013,13 @@
     const head = ["Date", "Client / Site", "Operator", "Forecast high (°C)", "Forecast low (°C)", "Forecast",
       "Start", "Finish", "Hours", "Air (°C)", "Pavement (°C)", "Trend", "Snow accumulation (cm)", "Precipitation",
       "Plowed lot", "Plowed walkways", "Salted lot", "Salted walkways",
-      "Salt", "Salt alternative", "Salt/Sand", "Unit", "Plow truck", "Bobcat", "Shovel",
+      "Salt", "Salt alternative", "Salt/Sand", "Unit", "Plow truck", "Plow truck hours", "Bobcat", "Bobcat hours", "Shovel", "Snow blower",
       "Finished next day", "Car/obstruction on site", "Worked with someone", "Helper", "Comments", "Sheet comments"];
     const rows = filtered().slice().reverse().map(e => [
       e.date, e.locationName, e.operator, e.fcHigh, e.fcLow, e.fcCond,
       e.startTime, e.endTime, e.hours, e.airTemp ?? e.weather?.temp, e.pavementTemp, e.trend, e.snowCm, e.precip,
       yn(e.plowLot), yn(e.plowWalk), yn(e.saltLot), yn(e.saltWalk),
-      e.saltAmt, e.saltAltAmt, e.saltSandAmt, e.saltUnit, yn(e.eqPlow), yn(e.eqBobcat), yn(e.eqShovel),
+      e.saltAmt, e.saltAltAmt, e.saltSandAmt, e.saltUnit, yn(e.eqPlow), e.plowHours ?? "", yn(e.eqBobcat), e.bobcatHours ?? "", yn(e.eqShovel), yn(e.eqBlower),
       yn(isOvernight(e.startTime, e.endTime)), yn(e.obstruction), yn(e.withSomeone), e.helper, e.notes, e.dayComment,
     ]);
     const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
