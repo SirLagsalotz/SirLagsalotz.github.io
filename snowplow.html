@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Snowplow Tracker</title>
+<style>
+  :root {
+    --bg: #eef3f8; --card: #fff; --ink: #14212e; --muted: #5d6b7a;
+    --brand: #0f2a44; --accent: #1f7ae0; --accent-soft: #e3effc;
+    --ok: #1a8f4c; --danger: #c43c3c; --line: #d6dee7; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ink); font-size: 17px; line-height: 1.4;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  header {
+    background: var(--brand); color: #fff; padding: 14px 16px;
+    padding-top: calc(14px + env(safe-area-inset-top));
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+  nav { display: flex; gap: 6px; }
+  nav button {
+    background: transparent; color: #cfe0f2; border: 1px solid #3a5876;
+    border-radius: 999px; padding: 6px 14px; font-size: 15px; cursor: pointer;
+  }
+  nav button.active { background: #fff; color: var(--brand); border-color: #fff; font-weight: 600; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+          box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card h2 { margin: 0 0 12px; font-size: 16px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  label.field { display: block; margin-bottom: 12px; }
+  label.field > span { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  textarea { min-height: 70px; resize: vertical; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; min-width: 0; }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .toggle {
+    position: relative; display: flex; align-items: center; justify-content: center; text-align: center;
+    min-height: 60px; padding: 10px; border: 2px solid var(--line); border-radius: 12px;
+    cursor: pointer; user-select: none; font-weight: 600; background: #fff; transition: .12s;
+  }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .toggle:has(input:checked)::after { content: "✓"; position: absolute; top: 4px; right: 8px; font-size: 14px; }
+  .group-label { font-size: 14px; color: var(--muted); font-weight: 600; margin: 4px 0 6px; }
+  .weather {
+    display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 12px;
+    background: linear-gradient(135deg, #e6f0fb, #f6f9fc); margin-bottom: 12px; min-height: 76px;
+  }
+  .weather .icon { font-size: 40px; line-height: 1; }
+  .weather .temp { font-size: 26px; font-weight: 700; }
+  .weather .desc { color: var(--muted); font-size: 15px; }
+  .weather .wx-main { flex: 1; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font: inherit; font-weight: 600; padding: 12px 16px; border-radius: 10px; border: none; cursor: pointer;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .btn.primary { background: var(--accent); color: #fff; width: 100%; padding: 16px; font-size: 18px; }
+  .btn.small { padding: 8px 12px; font-size: 14px; }
+  .btn.danger { background: #fbe9e9; color: var(--danger); }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .suggest { font-size: 13px; color: var(--accent); margin-top: 4px; cursor: pointer; }
+  .hidden { display: none !important; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--card); border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .stat b { display: block; font-size: 22px; }
+  .stat small { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .entry { border-top: 1px solid var(--line); padding: 12px 0; }
+  .entry:first-child { border-top: none; padding-top: 0; }
+  .entry .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .entry .loc { font-weight: 700; }
+  .entry .date { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .chip { font-size: 13px; padding: 3px 9px; border-radius: 999px; background: #f0f3f7; color: var(--ink); }
+  .chip.blue { background: var(--accent-soft); color: var(--accent); }
+  .entry .actions { display: flex; gap: 8px; margin-top: 6px; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--ok); color: #fff; padding: 12px 20px; border-radius: 999px; font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0,0,0,.2); opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  .loc-item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .loc-item:first-child { border-top: none; }
+  .loc-item .name { flex: 1; font-weight: 600; }
+  .loc-item .coords { font-size: 12px; color: var(--muted); display: block; font-weight: 400; }
+  .sync-status { text-align: center; font-size: 14px; margin: 10px 0 4px; color: var(--muted); min-height: 20px; }
+  .sync-status.ok { color: var(--ok); }
+  .sync-status.wait { color: #a86b00; }
+  .sync-status.err { color: var(--danger); }
+  .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px;
+           background: #f0a020; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; }
+  .editing-banner { background: #fff6dd; border: 1px solid #f0d78a; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+                    display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>❄️ Snowplow Tracker</h1>
+  <nav>
+    <button data-view="log" class="active">New</button>
+    <button data-view="history">History<span class="badge hidden" id="pendingBadge"></span></button>
+    <button data-view="settings">Setup</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ NEW ENTRY ============ -->
+  <section id="view-log">
+    <form id="entryForm" autocomplete="off">
+      <div id="editingBanner" class="editing-banner hidden">
+        <span>✏️ Editing a saved entry</span>
+        <button type="button" class="btn small ghost" id="cancelEdit">Cancel</button>
+      </div>
+
+      <div class="card">
+        <h2>Where &amp; when</h2>
+        <label class="field">
+          <span>Location</span>
+          <select id="location" required></select>
+        </label>
+        <label class="field">
+          <span>Date</span>
+          <input type="date" id="date" required>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Weather</h2>
+        <div class="weather" id="weatherBox">
+          <div class="icon" id="wxIcon">🌨️</div>
+          <div class="wx-main">
+            <div class="temp" id="wxTemp">--</div>
+            <div class="desc" id="wxDesc">Pick a location to load the weather</div>
+          </div>
+          <button type="button" class="btn small" id="refreshWx" title="Refresh weather">↻</button>
+        </div>
+        <label class="field">
+          <span>Snowfall (cm)</span>
+          <input type="number" id="snowCm" inputmode="decimal" min="0" step="0.5" placeholder="0">
+          <div class="suggest hidden" id="snowSuggest"></div>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>What was done</h2>
+        <div class="group-label">Snowplowed</div>
+        <div class="toggles" style="margin-bottom:12px">
+          <label class="toggle"><input type="checkbox" id="plowLot">🅿️ Parking lot</label>
+          <label class="toggle"><input type="checkbox" id="plowWalk">🚶 Walkways</label>
+        </div>
+        <div class="group-label">Salted</div>
+        <div class="toggles" style="margin-bottom:12px">
+          <label class="toggle"><input type="checkbox" id="saltLot">🅿️ Parking lot</label>
+          <label class="toggle"><input type="checkbox" id="saltWalk">🚶 Walkways</label>
+        </div>
+        <div class="group-label">Salt used</div>
+        <div class="row">
+          <input type="number" id="saltAmt" inputmode="decimal" min="0" step="0.5" placeholder="0">
+          <select id="saltUnit">
+            <option value="bags">bags</option>
+            <option value="kg">kg</option>
+            <option value="lbs">lbs</option>
+            <option value="buckets">buckets</option>
+            <option value="scoops">scoops</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Equipment</h2>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="eqPlow">🚚 Plow truck</label>
+          <label class="toggle"><input type="checkbox" id="eqBobcat">🚜 Bobcat</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Hours</h2>
+        <div class="row">
+          <label class="field"><span>Start</span><input type="time" id="startTime"></label>
+          <label class="field"><span>End</span><input type="time" id="endTime"></label>
+        </div>
+        <label class="field" style="margin-bottom:0">
+          <span>Total hours</span>
+          <input type="number" id="hours" inputmode="decimal" min="0" step="0.25" placeholder="0" required>
+          <div class="hint">Fills in automatically from start/end, or type it in.</div>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Crew</h2>
+        <div class="toggles" style="grid-template-columns:1fr; margin-bottom:12px">
+          <label class="toggle"><input type="checkbox" id="withSomeone">👥 Worked with someone</label>
+        </div>
+        <label class="field hidden" id="helperWrap">
+          <span>Who?</span>
+          <input type="text" id="helper" list="helperList" placeholder="Name">
+          <datalist id="helperList"></datalist>
+        </label>
+        <label class="field" style="margin-bottom:0">
+          <span>Notes (optional)</span>
+          <textarea id="notes" placeholder="Anything worth remembering…"></textarea>
+        </label>
+      </div>
+
+      <button type="submit" class="btn primary" id="saveBtn">Save entry</button>
+      <div class="sync-status" id="syncStatus"></div>
+    </form>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="view-history" class="hidden">
+    <div class="card">
+      <div class="row">
+        <label class="field" style="margin:0"><span>Location</span><select id="filterLoc"></select></label>
+        <label class="field" style="margin:0"><span>Month</span><input type="month" id="filterMonth"></label>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statHours">0</b><small>Hours</small></div>
+      <div class="stat"><b id="statVisits">0</b><small>Visits</small></div>
+      <div class="stat"><b id="statSnow">0</b><small>cm snow</small></div>
+    </div>
+    <div class="card" id="saltSummaryCard">
+      <h2>Salt used</h2>
+      <div id="saltSummary" class="chips"></div>
+    </div>
+    <div class="card">
+      <h2>Entries</h2>
+      <div id="entries"></div>
+    </div>
+    <button class="btn ghost" id="exportCsv" style="width:100%">⬇️ Download as spreadsheet (CSV)</button>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="view-settings" class="hidden">
+    <div class="card">
+      <h2>Locations</h2>
+      <div id="locList"></div>
+      <div class="row" style="margin-top:12px">
+        <input type="text" id="newLoc" placeholder="Add a new location">
+        <button class="btn" id="addLoc" style="flex:0 0 auto">Add</button>
+      </div>
+      <p class="hint">Weather needs each location's position. Tap <b>📍 Set here</b> while standing at the site,
+        or it will be set automatically the first time you load weather there.</p>
+    </div>
+    <div class="card">
+      <h2>Cloud backup</h2>
+      <p id="cloudState" style="margin-top:0;font-weight:600"></p>
+      <div class="row" id="cloudButtons">
+        <button class="btn" id="syncNow">Sync now</button>
+        <button class="btn ghost" id="copyLink">Copy setup link</button>
+      </div>
+      <input type="text" id="setupLinkBox" class="hidden" readonly style="margin-top:10px;font-size:13px">
+      <p class="hint">The setup link connects a phone to the cloud. Only share it with people who should see
+        and change the entries.</p>
+    </div>
+    <div class="card">
+      <h2>Backup file</h2>
+      <p class="hint" style="margin-top:0">Download a copy of everything as a file, or restore one.</p>
+      <div class="row">
+        <button class="btn" id="backupBtn">Download backup</button>
+        <label class="btn ghost" style="cursor:pointer">Restore<input type="file" id="restoreFile" accept=".json" class="hidden"></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const KEY_ENTRIES = "snowplow.entries.v1";
+  const KEY_LOCS = "snowplow.locations.v1";
+
+  const DEFAULT_LOCS = [
+    { id: "swiss-chalet", name: "Swiss Chalet", address: "", lat: null, lon: null },
+    { id: "brennan-lynn", name: "Brennan Lynn", address: "", lat: null, lon: null },
+    { id: "demir-kulesa", name: "Demir Kulesa", address: "", lat: null, lon: null },
+  ];
+
+  // ---------- storage ----------
+  const load = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let entries = load(KEY_ENTRIES, []);
+  let locations = load(KEY_LOCS, null) || DEFAULT_LOCS.map(l => ({ ...l }));
+  save(KEY_LOCS, locations);
+
+  let editingId = null;
+  let currentWx = null;     // weather snapshot attached to the entry being written
+  let wxRequest = 0;
+
+  // ---------- helpers ----------
+  const todayStr = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+  const round = (n, p = 1) => Math.round(n * 10 ** p) / 10 ** p;
+  const locById = (id) => locations.find(l => l.id === id);
+  function toast(msg, color) {
+    const t = $("toast"); t.textContent = msg; t.style.background = color || "var(--ok)";
+    t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // WMO weather codes -> description + icon
+  const WMO = {
+    0: ["Clear", "☀️"], 1: ["Mainly clear", "🌤️"], 2: ["Partly cloudy", "⛅"], 3: ["Overcast", "☁️"],
+    45: ["Fog", "🌫️"], 48: ["Freezing fog", "🌫️"],
+    51: ["Light drizzle", "🌦️"], 53: ["Drizzle", "🌦️"], 55: ["Heavy drizzle", "🌧️"],
+    56: ["Freezing drizzle", "🧊"], 57: ["Heavy freezing drizzle", "🧊"],
+    61: ["Light rain", "🌧️"], 63: ["Rain", "🌧️"], 65: ["Heavy rain", "🌧️"],
+    66: ["Freezing rain", "🧊"], 67: ["Heavy freezing rain", "🧊"],
+    71: ["Light snow", "🌨️"], 73: ["Snow", "🌨️"], 75: ["Heavy snow", "❄️"], 77: ["Snow grains", "🌨️"],
+    80: ["Light showers", "🌦️"], 81: ["Showers", "🌧️"], 82: ["Heavy showers", "🌧️"],
+    85: ["Snow showers", "🌨️"], 86: ["Heavy snow showers", "❄️"],
+    95: ["Thunderstorm", "⛈️"], 96: ["Thunderstorm w/ hail", "⛈️"], 99: ["Thunderstorm w/ hail", "⛈️"],
+  };
+  const wmo = (c) => WMO[c] || ["Unknown", "🌡️"];
+
+  // ---------- navigation ----------
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+  function showView(v) {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+    ["log", "history", "settings"].forEach(n => $("view-" + n).classList.toggle("hidden", n !== v));
+    if (v === "history") { renderHistory(); syncAll(); }
+    if (v === "settings") { renderLocList(); renderCloudCard(); }
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- location selects ----------
+  function renderLocationSelects() {
+    const cur = $("location").value;
+    $("location").innerHTML = '<option value="">Choose a location…</option>' +
+      locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
+    if (cur && locById(cur)) $("location").value = cur;
+    const fcur = $("filterLoc").value;
+    $("filterLoc").innerHTML = '<option value="">All locations</option>' +
+      locations.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("");
+    $("filterLoc").value = fcur;
+  }
+
+  // ---------- geolocation ----------
+  function getPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error("This phone can't share its location"));
+      navigator.geolocation.getCurrentPosition(
+        p => resolve({ lat: round(p.coords.latitude, 4), lon: round(p.coords.longitude, 4) }),
+        () => reject(new Error("Location permission was denied")),
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    });
+  }
+
+  // ---------- weather ----------
+  function setWx(icon, temp, desc) { $("wxIcon").textContent = icon; $("wxTemp").textContent = temp; $("wxDesc").textContent = desc; }
+
+  async function loadWeather() {
+    const loc = locById($("location").value);
+    const date = $("date").value;
+    if (!loc || !date) { setWx("🌨️", "--", "Pick a location to load the weather"); return; }
+    const req = ++wxRequest;
+
+    if (loc.lat == null) {
+      setWx("📍", "--", `Finding where ${loc.name} is…`);
+      try {
+        const pos = await getPosition();
+        loc.lat = pos.lat; loc.lon = pos.lon; save(KEY_LOCS, locations);
+        toast(`Saved position for ${loc.name}`);
+      } catch (e) {
+        if (req !== wxRequest) return;
+        setWx("📍", "--", `${e.message}. Set this location's position in Setup.`);
+        return;
+      }
+    }
+
+    setWx("⏳", "--", "Loading weather…");
+    const isToday = date === todayStr();
+    const base = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&timezone=auto`;
+    const url = isToday
+      ? `${base}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=snowfall&past_days=1&forecast_days=1`
+      : `${base}&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum&start_date=${date}&end_date=${date}`;
+
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Weather service error");
+      const d = await res.json();
+      if (req !== wxRequest) return;
+
+      let snow, wx;
+      if (isToday) {
+        const c = d.current;
+        const [desc, icon] = wmo(c.weather_code);
+        // snowfall over the last 24 hours (up to now)
+        const nowIdx = d.hourly.time.findIndex(t => t > c.time);
+        const end = nowIdx === -1 ? d.hourly.time.length : nowIdx;
+        snow = d.hourly.snowfall.slice(Math.max(0, end - 24), end).reduce((a, b) => a + (b || 0), 0);
+        wx = { code: c.weather_code, desc, icon, temp: round(c.temperature_2m), feels: round(c.apparent_temperature), wind: Math.round(c.wind_speed_10m) };
+        setWx(icon, `${wx.temp}°C`, `${desc} · feels like ${wx.feels}°C · wind ${wx.wind} km/h`);
+      } else {
+        const dd = d.daily;
+        const [desc, icon] = wmo(dd.weather_code[0]);
+        snow = dd.snowfall_sum[0] || 0;
+        wx = { code: dd.weather_code[0], desc, icon, temp: round(dd.temperature_2m_min[0]), high: round(dd.temperature_2m_max[0]) };
+        setWx(icon, `${wx.temp}° / ${wx.high}°C`, `${desc} · low / high for the day`);
+      }
+      snow = round(snow);
+      currentWx = { ...wx, suggestedSnow: snow };
+      $("snowSuggest").textContent = isToday
+        ? `Forecast says ${snow} cm in the last 24 h. Tap to use it.`
+        : `Forecast says ${snow} cm that day. Tap to use it.`;
+      $("snowSuggest").classList.remove("hidden");
+      if ($("snowCm").value === "" ) $("snowCm").value = snow;
+    } catch {
+      if (req !== wxRequest) return;
+      setWx("⚠️", "--", "Couldn't load weather. Check signal and tap ↻.");
+    }
+  }
+  $("snowSuggest").addEventListener("click", () => { if (currentWx) $("snowCm").value = currentWx.suggestedSnow; });
+  $("refreshWx").addEventListener("click", loadWeather);
+  $("location").addEventListener("change", () => { if (!editingId) $("snowCm").value = ""; loadWeather(); });
+  $("date").addEventListener("change", () => { if (!editingId) $("snowCm").value = ""; loadWeather(); });
+
+  // ---------- hours ----------
+  function calcHours() {
+    const s = $("startTime").value, e = $("endTime").value;
+    if (!s || !e) return;
+    const [sh, sm] = s.split(":").map(Number), [eh, em] = e.split(":").map(Number);
+    let mins = (eh * 60 + em) - (sh * 60 + sm);
+    if (mins < 0) mins += 24 * 60; // worked past midnight
+    $("hours").value = round(mins / 60, 2);
+  }
+  $("startTime").addEventListener("change", calcHours);
+  $("endTime").addEventListener("change", calcHours);
+
+  // ---------- crew ----------
+  $("withSomeone").addEventListener("change", () => {
+    $("helperWrap").classList.toggle("hidden", !$("withSomeone").checked);
+    if ($("withSomeone").checked) $("helper").focus();
+  });
+  function renderHelperList() {
+    const names = [...new Set(entries.map(e => e.helper).filter(Boolean))];
+    $("helperList").innerHTML = names.map(n => `<option value="${esc(n)}">`).join("");
+  }
+
+  // ---------- form ----------
+  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "withSomeone"];
+
+  function resetForm(keepLocation) {
+    const loc = $("location").value;
+    $("entryForm").reset();
+    $("date").value = todayStr();
+    if (keepLocation) $("location").value = loc;
+    $("helperWrap").classList.add("hidden");
+    $("snowSuggest").classList.add("hidden");
+    editingId = null;
+    $("editingBanner").classList.add("hidden");
+    $("saveBtn").textContent = "Save entry";
+    currentWx = null;
+    loadWeather();
+  }
+
+  $("entryForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const loc = locById($("location").value);
+    if (!loc) return toast("Pick a location first", "var(--danger)");
+    if (!["plowLot", "plowWalk", "saltLot", "saltWalk"].some(id => $(id).checked))
+      return toast("Mark what was plowed or salted", "var(--danger)");
+
+    const prev = editingId ? entries.find(e => e.id === editingId) : null;
+    const entry = {
+      id: editingId || uid(),
+      createdAt: prev?.createdAt || new Date().toISOString(),
+      date: $("date").value,
+      locationId: loc.id,
+      locationName: loc.name,
+      weather: currentWx || prev?.weather || null,
+      snowCm: num($("snowCm").value),
+      plowLot: $("plowLot").checked, plowWalk: $("plowWalk").checked,
+      saltLot: $("saltLot").checked, saltWalk: $("saltWalk").checked,
+      saltAmt: num($("saltAmt").value), saltUnit: $("saltUnit").value,
+      eqPlow: $("eqPlow").checked, eqBobcat: $("eqBobcat").checked,
+      startTime: $("startTime").value, endTime: $("endTime").value,
+      hours: num($("hours").value),
+      withSomeone: $("withSomeone").checked,
+      helper: $("withSomeone").checked ? $("helper").value.trim() : "",
+      notes: $("notes").value.trim(),
+    };
+    entry.updatedAt = new Date().toISOString();
+    if (prev) entries = entries.map(e => e.id === entry.id ? entry : e);
+    else entries.push(entry);
+    save(KEY_ENTRIES, entries);
+    queuePut(entry);
+    renderHelperList();
+    toast(prev ? "Entry updated ✓" : "Saved ✓");
+    resetForm(!prev);
+    if (prev) showView("history");
+  });
+
+  function editEntry(id) {
+    const e = entries.find(x => x.id === id);
+    if (!e) return;
+    showView("log");
+    editingId = id;
+    $("location").value = e.locationId;
+    $("date").value = e.date;
+    $("snowCm").value = e.snowCm;
+    CHECKS.forEach(k => $(k).checked = !!e[k]);
+    $("saltAmt").value = e.saltAmt || "";
+    $("saltUnit").value = e.saltUnit || "bags";
+    $("startTime").value = e.startTime || "";
+    $("endTime").value = e.endTime || "";
+    $("hours").value = e.hours;
+    $("helper").value = e.helper || "";
+    $("helperWrap").classList.toggle("hidden", !e.withSomeone);
+    $("notes").value = e.notes || "";
+    $("editingBanner").classList.remove("hidden");
+    $("saveBtn").textContent = "Update entry";
+    currentWx = e.weather;
+    if (e.weather) {
+      const w = e.weather;
+      setWx(w.icon, w.high != null ? `${w.temp}° / ${w.high}°C` : `${w.temp}°C`, `${w.desc} (saved with entry)`);
+    } else setWx("🌨️", "--", "No weather was saved with this entry");
+    $("snowSuggest").classList.add("hidden");
+  }
+  $("cancelEdit").addEventListener("click", () => { resetForm(false); showView("history"); });
+
+  // ---------- history ----------
+  function filtered() {
+    const loc = $("filterLoc").value, month = $("filterMonth").value;
+    return entries
+      .filter(e => (!loc || e.locationId === loc) && (!month || e.date.startsWith(month)))
+      .sort((a, b) => (b.date + (b.startTime || "")).localeCompare(a.date + (a.startTime || "")) || b.createdAt.localeCompare(a.createdAt));
+  }
+
+  function workChips(e) {
+    const c = [];
+    if (e.plowLot && e.plowWalk) c.push("Plowed lot + walkways");
+    else if (e.plowLot) c.push("Plowed lot");
+    else if (e.plowWalk) c.push("Plowed walkways");
+    if (e.saltLot && e.saltWalk) c.push("Salted lot + walkways");
+    else if (e.saltLot) c.push("Salted lot");
+    else if (e.saltWalk) c.push("Salted walkways");
+    return c;
+  }
+
+  function renderHistory() {
+    const list = filtered();
+    $("statHours").textContent = round(list.reduce((a, e) => a + e.hours, 0), 2);
+    $("statVisits").textContent = list.length;
+    $("statSnow").textContent = round(list.reduce((a, e) => a + e.snowCm, 0));
+
+    const salt = {};
+    list.forEach(e => { if (e.saltAmt) salt[e.saltUnit] = (salt[e.saltUnit] || 0) + e.saltAmt; });
+    const saltKeys = Object.keys(salt);
+    $("saltSummary").innerHTML = saltKeys.length
+      ? saltKeys.map(u => `<span class="chip blue">${round(salt[u], 2)} ${esc(u)}</span>`).join("")
+      : '<span class="hint">None recorded</span>';
+
+    if (!list.length) { $("entries").innerHTML = '<p class="hint">No entries yet.</p>'; return; }
+    $("entries").innerHTML = list.map(e => {
+      const w = e.weather;
+      const d = new Date(e.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      const chips = [
+        ...workChips(e).map(t => `<span class="chip blue">${esc(t)}</span>`),
+        `<span class="chip">⏱ ${e.hours} h${e.startTime && e.endTime ? ` (${e.startTime}–${e.endTime})` : ""}</span>`,
+        `<span class="chip">❄️ ${e.snowCm} cm</span>`,
+        e.saltAmt ? `<span class="chip">🧂 ${e.saltAmt} ${esc(e.saltUnit)}</span>` : "",
+        e.eqPlow ? '<span class="chip">🚚 Plow</span>' : "",
+        e.eqBobcat ? '<span class="chip">🚜 Bobcat</span>' : "",
+        w ? `<span class="chip">${w.icon} ${w.temp}°C ${esc(w.desc)}</span>` : "",
+        e.withSomeone ? `<span class="chip">👥 ${esc(e.helper || "Helper")}</span>` : "",
+      ].join("");
+      return `<div class="entry">
+        <div class="top"><span class="loc">${esc(e.locationName)}</span><span class="date">${d}</span></div>
+        <div class="chips">${chips}</div>
+        ${e.notes ? `<div class="hint">📝 ${esc(e.notes)}</div>` : ""}
+        <div class="actions">
+          <button class="btn small" data-edit="${e.id}">Edit</button>
+          <button class="btn small danger" data-del="${e.id}">Delete</button>
+        </div></div>`;
+    }).join("");
+  }
+  $("entries").addEventListener("click", (ev) => {
+    const ed = ev.target.closest("[data-edit]"), del = ev.target.closest("[data-del]");
+    if (ed) editEntry(ed.dataset.edit);
+    if (del) {
+      const b = del;
+      if (b.dataset.confirm) {
+        entries = entries.filter(e => e.id !== b.dataset.del);
+        save(KEY_ENTRIES, entries); queueDelete(b.dataset.del);
+        renderHistory(); toast("Deleted", "var(--danger)");
+      } else {
+        b.dataset.confirm = "1"; b.textContent = "Tap again to delete";
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.confirm; b.textContent = "Delete"; } }, 3000);
+      }
+    }
+  });
+  $("filterLoc").addEventListener("change", renderHistory);
+  $("filterMonth").addEventListener("change", renderHistory);
+
+  // ---------- CSV export ----------
+  function download(name, text, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $("exportCsv").addEventListener("click", () => {
+    const yn = (b) => b ? "Yes" : "No";
+    const head = ["Date", "Location", "Weather", "Temp (°C)", "Snowfall (cm)", "Plowed lot", "Plowed walkways",
+      "Salted lot", "Salted walkways", "Salt amount", "Salt unit", "Plow truck", "Bobcat",
+      "Start", "End", "Hours", "Worked with someone", "Helper", "Notes"];
+    const rows = filtered().slice().reverse().map(e => [
+      e.date, e.locationName, e.weather?.desc || "", e.weather?.temp ?? "", e.snowCm,
+      yn(e.plowLot), yn(e.plowWalk), yn(e.saltLot), yn(e.saltWalk), e.saltAmt, e.saltUnit,
+      yn(e.eqPlow), yn(e.eqBobcat), e.startTime, e.endTime, e.hours, yn(e.withSomeone), e.helper, e.notes,
+    ]);
+    const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    download(`snowplow-${todayStr()}.csv`, "﻿" + csv, "text/csv");
+  });
+
+  // ---------- settings: locations ----------
+  function renderLocList() {
+    $("locList").innerHTML = locations.map(l => `
+      <div class="loc-item">
+        <span class="name">${esc(l.name)}
+          <span class="coords">${l.lat != null ? `📍 ${l.lat}, ${l.lon}` : "No position yet"}</span></span>
+        <button class="btn small" data-here="${esc(l.id)}">📍 Set here</button>
+        <button class="btn small danger" data-rm="${esc(l.id)}" title="Remove">✕</button>
+      </div>`).join("");
+  }
+  $("locList").addEventListener("click", async (ev) => {
+    const here = ev.target.closest("[data-here]"), rm = ev.target.closest("[data-rm]");
+    if (here) {
+      const l = locById(here.dataset.here);
+      here.textContent = "…";
+      try {
+        const p = await getPosition();
+        l.lat = p.lat; l.lon = p.lon; save(KEY_LOCS, locations);
+        toast(`Position saved for ${l.name}`);
+      } catch (e) { toast(e.message, "var(--danger)"); }
+      renderLocList();
+    }
+    if (rm) {
+      if (rm.dataset.confirm) {
+        locations = locations.filter(l => l.id !== rm.dataset.rm);
+        save(KEY_LOCS, locations); renderLocList(); renderLocationSelects();
+      } else {
+        rm.dataset.confirm = "1"; rm.textContent = "Sure?";
+        setTimeout(() => { if (rm.isConnected) { delete rm.dataset.confirm; rm.textContent = "✕"; } }, 3000);
+      }
+    }
+  });
+  $("addLoc").addEventListener("click", () => {
+    const name = $("newLoc").value.trim();
+    if (!name) return;
+    locations.push({ id: uid(), name, address: "", lat: null, lon: null });
+    save(KEY_LOCS, locations); $("newLoc").value = "";
+    renderLocList(); renderLocationSelects(); toast(`Added ${name}`);
+  });
+
+  // ---------- backup / restore ----------
+  $("backupBtn").addEventListener("click", () =>
+    download(`snowplow-backup-${todayStr()}.json`, JSON.stringify({ version: 1, entries, locations }, null, 2), "application/json"));
+  $("restoreFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data.entries) || !Array.isArray(data.locations)) throw 0;
+      entries = data.entries; locations = data.locations;
+      save(KEY_ENTRIES, entries); save(KEY_LOCS, locations);
+      renderLocationSelects(); renderLocList(); renderHelperList();
+      entries.forEach(e => queuePut(e, true));
+      flushOutbox();
+      toast(`Restored ${entries.length} entries`);
+    } catch { toast("That file isn't a valid backup", "var(--danger)"); }
+    ev.target.value = "";
+  });
+
+  // ---------- cloud sync (Cloudflare Worker) ----------
+  // The setup link looks like  ...?api=<worker url>&key=<password>
+  // Changes wait in an "outbox" on the phone until they reach the cloud.
+  const KEY_CLOUD = "snowplow.cloud.v1";
+  const KEY_OUTBOX = "snowplow.outbox.v1";
+  let cloud = load(KEY_CLOUD, null);          // { api, key }
+  let outbox = load(KEY_OUTBOX, {});          // { [id]: { op: "put"|"del", entry?, updatedAt } }
+  let syncState = "idle";                     // idle | syncing | ok | offline | badkey | error
+  let flushing = null;
+
+  (function readSetupLink() {
+    const p = new URLSearchParams(location.search);
+    const api = p.get("api"), key = p.get("key");
+    if (!api || !key) return;
+    const firstConnect = !cloud;
+    cloud = { api: api.replace(/\/+$/, ""), key };
+    save(KEY_CLOUD, cloud);
+    history.replaceState(null, "", location.pathname + location.hash);  // hide the password from the address bar
+    if (firstConnect) entries.forEach(e => queuePut(e, true));          // upload anything already on this phone
+  })();
+
+  function queuePut(entry, quiet) {
+    outbox[entry.id] = { op: "put", entry, updatedAt: entry.updatedAt || entry.createdAt || new Date().toISOString() };
+    save(KEY_OUTBOX, outbox);
+    if (!quiet) flushOutbox();
+  }
+  function queueDelete(id) {
+    outbox[id] = { op: "del", updatedAt: new Date().toISOString() };
+    save(KEY_OUTBOX, outbox);
+    flushOutbox();
+  }
+
+  async function api(method, path, body) {
+    const res = await fetch(cloud.api + path, {
+      method,
+      headers: { "Authorization": "Bearer " + cloud.key, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) throw Object.assign(new Error("badkey"), { kind: "badkey" });
+    if (!res.ok) throw Object.assign(new Error("server " + res.status), { kind: "error" });
+    return res.json();
+  }
+  const failKind = (err) => err.kind || "offline";   // fetch() throwing = no signal
+
+  function flushOutbox() {
+    if (!cloud) { renderSync(); return Promise.resolve(); }
+    if (flushing) return flushing;
+    flushing = (async () => {
+      setSync("syncing");
+      try {
+        for (const id of Object.keys(outbox)) {
+          const item = outbox[id];
+          if (item.op === "put") await api("PUT", "/entries/" + encodeURIComponent(id), item.entry);
+          else await api("DELETE", "/entries/" + encodeURIComponent(id), { updatedAt: item.updatedAt });
+          if (outbox[id] === item) { delete outbox[id]; save(KEY_OUTBOX, outbox); }
+        }
+        setSync("ok");
+      } catch (err) { setSync(failKind(err)); }
+      finally { flushing = null; }
+      if (syncState === "ok" && Object.keys(outbox).length) return flushOutbox(); // new saves came in meanwhile
+    })();
+    return flushing;
+  }
+
+  async function pullFromCloud() {
+    if (!cloud) return;
+    try {
+      const { entries: remote } = await api("GET", "/entries");
+      const local = new Map(entries.map(e => [e.id, e]));
+      const seen = new Set();
+      let changed = false;
+      for (const r of remote) {
+        seen.add(r.id);
+        if (outbox[r.id]) continue;                          // our unsent change is newer
+        const mine = local.get(r.id);
+        const mineAt = mine ? (mine.updatedAt || mine.createdAt || "") : "";
+        if (r.deleted) {
+          if (mine && mineAt <= r.updatedAt) { local.delete(r.id); changed = true; }
+        } else if (!mine || mineAt < r.updatedAt) {
+          local.set(r.id, r.data); changed = true;
+          if (r.data.locationId && !locById(r.data.locationId)) {
+            locations.push({ id: r.data.locationId, name: r.data.locationName, address: "", lat: null, lon: null });
+            save(KEY_LOCS, locations); renderLocationSelects();
+          }
+        }
+      }
+      // anything on this phone the cloud has never seen gets uploaded
+      for (const e of local.values()) if (!seen.has(e.id) && !outbox[e.id]) queuePut(e, true);
+      if (changed) {
+        entries = [...local.values()];
+        save(KEY_ENTRIES, entries); renderHelperList();
+        if (!$("view-history").classList.contains("hidden")) renderHistory();
+      }
+    } catch (err) { setSync(failKind(err)); throw err; }
+  }
+
+  async function syncAll() {
+    if (!cloud) return renderSync();
+    try { await flushOutbox(); if (syncState === "ok") { await pullFromCloud(); await flushOutbox(); } } catch {}
+  }
+
+  function setSync(s) { syncState = s; renderSync(); }
+  function renderSync() {
+    const n = Object.keys(outbox).length;
+    const el = $("syncStatus");
+    $("pendingBadge").textContent = n;
+    $("pendingBadge").classList.toggle("hidden", !cloud || n === 0);
+    let cls = "", text = "";
+    if (!cloud) text = "Saved on this phone only (cloud backup not set up)";
+    else if (syncState === "badkey") { cls = "err"; text = "⚠️ Cloud password is wrong. A new setup link is needed."; }
+    else if (n === 0 && syncState === "ok") { cls = "ok"; text = "✓ Everything saved to cloud"; }
+    else if (syncState === "syncing") { cls = "wait"; text = "Uploading…"; }
+    else if (n > 0) { cls = "wait"; text = `Saved on phone. Will upload when there's signal (${n} waiting)`; }
+    el.className = "sync-status " + cls; el.textContent = text;
+    if (!$("view-settings").classList.contains("hidden")) renderCloudCard();
+  }
+
+  function setupLink() {
+    return location.origin + location.pathname + "?api=" + encodeURIComponent(cloud.api) + "&key=" + encodeURIComponent(cloud.key);
+  }
+  function renderCloudCard() {
+    const n = Object.keys(outbox).length;
+    $("cloudState").textContent = !cloud ? "Not connected. Entries are only on this phone."
+      : syncState === "badkey" ? "⚠️ Connected, but the password is wrong"
+      : n ? `Connected · ${n} waiting to upload` : "Connected ✓";
+    $("cloudButtons").classList.toggle("hidden", !cloud);
+  }
+  $("syncNow").addEventListener("click", async () => { await syncAll(); toast(syncState === "ok" ? "Synced ✓" : "Couldn't reach the cloud", syncState === "ok" ? "" : "var(--danger)"); });
+  $("copyLink").addEventListener("click", async () => {
+    const link = setupLink(), box = $("setupLinkBox");
+    box.value = link; box.classList.remove("hidden"); box.select();
+    try { await navigator.clipboard.writeText(link); toast("Setup link copied"); } catch { toast("Copy the link from the box"); }
+  });
+
+  window.addEventListener("online", syncAll);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncAll(); });
+  setInterval(() => { if (cloud && Object.keys(outbox).length) flushOutbox(); }, 60000);
+
+  // ---------- init ----------
+  renderLocationSelects();
+  renderHelperList();
+  $("date").value = todayStr();
+  $("filterMonth").value = todayStr().slice(0, 7);
+  renderSync();
+  syncAll();
+})();
+</script>
+</body>
+</html>
