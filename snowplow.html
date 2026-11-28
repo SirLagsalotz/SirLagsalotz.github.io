@@ -99,6 +99,26 @@
   .loc-item:first-child { border-top: none; }
   .loc-item .name { flex: 1; font-weight: 600; }
   .loc-item .coords { font-size: 12px; color: var(--muted); display: block; font-weight: 400; }
+  .time-row .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .time-row .lbl { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .time-row input[type=time] { font-size: 20px; font-weight: 600; text-align: center; padding: 10px 6px; }
+  .now-btn { width: 100%; }
+  .overnight { background: #eef0ff; color: #3b3f9e; border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; font-weight: 600; font-size: 15px; }
+  .ts-btn { background: transparent; color: #fff; border: 1px solid #3a5876; border-radius: 999px; padding: 4px 10px;
+            font-weight: 700; font-size: 15px; cursor: pointer; margin-left: 6px; }
+  header .title { display: flex; align-items: center; min-width: 0; }
+  @media (max-width: 520px) {
+    header { padding-left: 12px; padding-right: 12px; }
+    header h1 { font-size: 0; } header h1::before { content: "❄️"; font-size: 22px; }
+    nav { gap: 4px; } nav button { padding: 6px 11px; }
+  }
+  /* Bigger text for easier reading (Setup → Text size, or the Aa button) */
+  body.ts-1 main, body.ts-1 header { zoom: 1.2; }
+  body.ts-2 main, body.ts-2 header { zoom: 1.4; }
+  body.ts-2 header h1 { font-size: 0; } body.ts-2 header h1::before { content: "❄️"; font-size: 20px; }
+  body.ts-1 .toggle, body.ts-2 .toggle { font-weight: 700; }
+  body.ts-1, body.ts-2 { --muted: #3d4955; }
+
   .toggles.choices { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
   .toggles.choices.three { grid-template-columns: repeat(3, 1fr); }
   .toggles.choices .toggle { min-height: 48px; font-size: 15px; padding: 6px; }
@@ -129,7 +149,7 @@
     @page { size: landscape; margin: 8mm; }
     body { background: #fff; }
     header, nav, .no-print, .toast, #view-log, #view-history, #view-settings { display: none !important; }
-    main { max-width: none; padding: 0; }
+    main { max-width: none; padding: 0; zoom: 1 !important; }
     .sheet-scroll { padding: 0; overflow: visible; }
     .sheet { min-width: 0; }
   }
@@ -146,7 +166,7 @@
 </head>
 <body>
 <header>
-  <h1>❄️ Snowplow Tracker</h1>
+  <div class="title"><h1>❄️ Snowplow Tracker</h1><button type="button" class="ts-btn" id="tsBtn" title="Change text size">Aa</button></div>
   <nav>
     <button data-view="log" class="active">New</button>
     <button data-view="history">History<span class="badge hidden" id="pendingBadge"></span></button>
@@ -170,8 +190,26 @@
           <select id="location" required></select>
         </label>
         <label class="field">
-          <span>Date</span>
+          <span>Date (the day you started)</span>
           <input type="date" id="date" required>
+        </label>
+        <div class="row time-row">
+          <div class="field">
+            <span class="lbl">Start</span>
+            <input type="time" id="startTime">
+            <button type="button" class="btn small now-btn" data-now="startTime">Now</button>
+          </div>
+          <div class="field">
+            <span class="lbl">Finish</span>
+            <input type="time" id="endTime">
+            <button type="button" class="btn small now-btn" data-now="endTime">Now</button>
+          </div>
+        </div>
+        <div class="overnight hidden" id="overnightNote"></div>
+        <label class="field">
+          <span>Total hours</span>
+          <input type="number" id="hours" inputmode="decimal" min="0" step="any" placeholder="0" required>
+          <div class="hint">Fills in by itself from Start and Finish, or type it in.</div>
         </label>
         <label class="field" style="margin-bottom:0">
           <span>Operator</span>
@@ -193,15 +231,15 @@
 
         <div class="group-label">Forecast for the day</div>
         <div class="row">
-          <label class="field"><span>High °C</span><input type="number" id="fcHigh" inputmode="decimal" step="0.5" class="sug"></label>
-          <label class="field"><span>Low °C</span><input type="number" id="fcLow" inputmode="decimal" step="0.5" class="sug"></label>
+          <label class="field"><span>High °C</span><input type="number" id="fcHigh" step="any" class="sug"></label>
+          <label class="field"><span>Low °C</span><input type="number" id="fcLow" step="any" class="sug"></label>
         </div>
         <div class="toggles choices" id="fcCondGroup" style="margin-bottom:14px"></div>
 
         <div class="group-label">Right now at the site</div>
         <div class="row">
-          <label class="field"><span>Air °C</span><input type="number" id="airTemp" inputmode="decimal" step="0.5" class="sug"></label>
-          <label class="field"><span>Pavement °C</span><input type="number" id="pavementTemp" inputmode="decimal" step="0.5" class="sug"></label>
+          <label class="field"><span>Air °C</span><input type="number" id="airTemp" step="any" class="sug"></label>
+          <label class="field"><span>Pavement °C</span><input type="number" id="pavementTemp" step="any" class="sug"></label>
         </div>
         <div class="group-label">Temperature trend</div>
         <div class="toggles choices three" id="trendGroup" style="margin-bottom:14px"></div>
@@ -210,7 +248,7 @@
 
         <label class="field" style="margin-bottom:0">
           <span>Snow accumulation (cm)</span>
-          <input type="number" id="snowCm" inputmode="decimal" min="0" step="0.5" placeholder="0" class="sug">
+          <input type="number" id="snowCm" inputmode="decimal" min="0" step="any" placeholder="0" class="sug">
           <div class="suggest hidden" id="snowSuggest"></div>
         </label>
       </div>
@@ -227,15 +265,20 @@
           <label class="toggle"><input type="checkbox" id="saltLot">🅿️ Parking lot</label>
           <label class="toggle"><input type="checkbox" id="saltWalk">🚶 Walkways</label>
         </div>
+        <div class="group-label">On site</div>
+        <div class="toggles" style="grid-template-columns:1fr; margin-bottom:12px">
+          <label class="toggle"><input type="checkbox" id="obstruction">🚗 Car or obstruction on site</label>
+        </div>
         <div class="group-label">De-icing material used</div>
         <div class="row">
-          <label class="field"><span>Salt</span><input type="number" id="saltAmt" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
-          <label class="field"><span>Salt alt.</span><input type="number" id="saltAltAmt" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
-          <label class="field"><span>Salt/Sand</span><input type="number" id="saltSandAmt" inputmode="decimal" min="0" step="0.5" placeholder="0"></label>
+          <label class="field"><span>Salt</span><input type="number" id="saltAmt" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <label class="field"><span>Salt alt.</span><input type="number" id="saltAltAmt" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+          <label class="field"><span>Salt/Sand</span><input type="number" id="saltSandAmt" inputmode="decimal" min="0" step="any" placeholder="0"></label>
         </div>
         <div class="row" style="align-items:center">
           <span class="hint" style="flex:0 0 auto;margin:0">Measured in</span>
           <select id="saltUnit">
+            <option value="tons" selected>tons</option>
             <option value="bags">bags</option>
             <option value="kg">kg</option>
             <option value="lbs">lbs</option>
@@ -252,19 +295,6 @@
           <label class="toggle"><input type="checkbox" id="eqBobcat">🚜 Bobcat</label>
           <label class="toggle"><input type="checkbox" id="eqShovel">🪏 Shovel</label>
         </div>
-      </div>
-
-      <div class="card">
-        <h2>Hours</h2>
-        <div class="row">
-          <label class="field"><span>Start</span><input type="time" id="startTime"></label>
-          <label class="field"><span>End</span><input type="time" id="endTime"></label>
-        </div>
-        <label class="field" style="margin-bottom:0">
-          <span>Total hours</span>
-          <input type="number" id="hours" inputmode="decimal" min="0" step="0.25" placeholder="0" required>
-          <div class="hint">Fills in automatically from start/end, or type it in.</div>
-        </label>
       </div>
 
       <div class="card">
@@ -345,6 +375,15 @@
       </div>
       <p class="hint">Weather needs each location's position. Tap <b>📍 Set here</b> while standing at the site,
         or it will be set automatically the first time you load weather there.</p>
+    </div>
+    <div class="card">
+      <h2>Text size</h2>
+      <div class="toggles choices three" id="tsGroup">
+        <label class="toggle"><input type="radio" name="ts" value="0">Normal</label>
+        <label class="toggle" style="font-size:19px"><input type="radio" name="ts" value="1">Large</label>
+        <label class="toggle" style="font-size:22px"><input type="radio" name="ts" value="2">Extra large</label>
+      </div>
+      <p class="hint">The <b>Aa</b> button at the top also switches the size.</p>
     </div>
     <div class="card">
       <h2>Cloud backup</h2>
@@ -589,8 +628,17 @@
   $("startTime").addEventListener("change", () => { if (!editingId && $("date").value !== todayStr()) loadWeather(); });
 
   // ---------- hours ----------
+  // Overnight work: if Finish is earlier than Start (e.g. 22:00 → 01:00), it finished the next day.
+  const isOvernight = (s, e) => !!(s && e && e < s);
+  const nextDayLabel = (date) => {
+    const t = new Date(date + "T12:00:00"); t.setDate(t.getDate() + 1);
+    return t.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  };
   function calcHours() {
     const s = $("startTime").value, e = $("endTime").value;
+    const night = isOvernight(s, e);
+    $("overnightNote").classList.toggle("hidden", !night);
+    if (night) $("overnightNote").textContent = `🌙 Overnight: finished the next day (${nextDayLabel($("date").value || todayStr())})`;
     if (!s || !e) return;
     const [sh, sm] = s.split(":").map(Number), [eh, em] = e.split(":").map(Number);
     let mins = (eh * 60 + em) - (sh * 60 + sm);
@@ -599,6 +647,31 @@
   }
   $("startTime").addEventListener("change", calcHours);
   $("endTime").addEventListener("change", calcHours);
+  $("startTime").addEventListener("input", calcHours);
+  $("endTime").addEventListener("input", calcHours);
+  $("date").addEventListener("change", calcHours);
+  document.querySelectorAll("[data-now]").forEach(b => b.addEventListener("click", () => {
+    const d = new Date(), id = b.dataset.now;
+    $(id).value = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    $(id).dispatchEvent(new Event("change"));
+  }));
+
+  // ---------- text size (for easier reading) ----------
+  const KEY_TS = "snowplow.textsize.v1";
+  function applyTextSize(n) {
+    n = Math.max(0, Math.min(2, Number(n) || 0));
+    document.body.classList.remove("ts-0", "ts-1", "ts-2");
+    document.body.classList.add("ts-" + n);
+    localStorage.setItem(KEY_TS, n);
+    document.querySelectorAll('input[name="ts"]').forEach(r => r.checked = Number(r.value) === n);
+  }
+  $("tsGroup").addEventListener("change", (ev) => applyTextSize(ev.target.value));
+  $("tsBtn").addEventListener("click", () => {
+    const n = (Number(localStorage.getItem(KEY_TS)) + 1) % 3;
+    applyTextSize(n);
+    toast(["Normal text", "Large text", "Extra large text"][n]);
+  });
+  applyTextSize(localStorage.getItem(KEY_TS) || 0);
 
   // ---------- crew ----------
   $("withSomeone").addEventListener("change", () => {
@@ -611,7 +684,7 @@
   }
 
   // ---------- form ----------
-  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "eqShovel", "withSomeone"];
+  const CHECKS = ["plowLot", "plowWalk", "saltLot", "saltWalk", "eqPlow", "eqBobcat", "eqShovel", "obstruction", "withSomeone"];
   const KEY_OPERATOR = "snowplow.operator.v1";
   const numOrNull = (v) => { const n = parseFloat(v); return isNaN(n) ? null : n; };
 
@@ -623,6 +696,7 @@
     $("operator").value = localStorage.getItem(KEY_OPERATOR) || "";
     if (keepLocation) $("location").value = loc;
     $("helperWrap").classList.add("hidden");
+    $("overnightNote").classList.add("hidden");
     $("snowSuggest").classList.add("hidden");
     editingId = null;
     $("editingBanner").classList.add("hidden");
@@ -658,6 +732,7 @@
       saltAmt: num($("saltAmt").value), saltAltAmt: num($("saltAltAmt").value), saltSandAmt: num($("saltSandAmt").value),
       saltUnit: $("saltUnit").value,
       eqPlow: $("eqPlow").checked, eqBobcat: $("eqBobcat").checked, eqShovel: $("eqShovel").checked,
+      obstruction: $("obstruction").checked, overnight: isOvernight($("startTime").value, $("endTime").value),
       dayComment: prev?.dayComment || "",
       startTime: $("startTime").value, endTime: $("endTime").value,
       hours: num($("hours").value),
@@ -688,7 +763,7 @@
     $("saltAmt").value = e.saltAmt || "";
     $("saltAltAmt").value = e.saltAltAmt || "";
     $("saltSandAmt").value = e.saltSandAmt || "";
-    $("saltUnit").value = e.saltUnit || "bags";
+    $("saltUnit").value = e.saltUnit || "tons";
     $("operator").value = e.operator || "";
     const fill = (id, v) => { $(id).value = v ?? ""; };
     fill("fcHigh", e.fcHigh); fill("fcLow", e.fcLow); fill("airTemp", e.airTemp ?? e.weather?.temp); fill("pavementTemp", e.pavementTemp);
@@ -697,6 +772,7 @@
     $("startTime").value = e.startTime || "";
     $("endTime").value = e.endTime || "";
     $("hours").value = e.hours;
+    calcHours(); $("hours").value = e.hours;
     $("helper").value = e.helper || "";
     $("helperWrap").classList.toggle("hidden", !e.withSomeone);
     $("notes").value = e.notes || "";
@@ -752,7 +828,8 @@
       const d = new Date(e.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
       const chips = [
         ...workChips(e).map(t => `<span class="chip blue">${esc(t)}</span>`),
-        `<span class="chip">⏱ ${e.hours} h${e.startTime && e.endTime ? ` (${e.startTime}–${e.endTime})` : ""}</span>`,
+        `<span class="chip">⏱ ${e.hours} h${e.startTime && e.endTime ? ` (${e.startTime}–${e.endTime}${isOvernight(e.startTime, e.endTime) ? " next day 🌙" : ""})` : ""}</span>`,
+        e.obstruction ? '<span class="chip">🚗 Obstruction</span>' : "",
         `<span class="chip">❄️ ${e.snowCm} cm</span>`,
         e.saltAmt ? `<span class="chip">🧂 Salt ${e.saltAmt} ${esc(e.saltUnit)}</span>` : "",
         e.saltAltAmt ? `<span class="chip">🧂 Salt alt. ${e.saltAltAmt} ${esc(e.saltUnit)}</span>` : "",
@@ -808,6 +885,7 @@
     const eq = [e.eqPlow && "plow truck", e.eqBobcat && "bobcat", e.eqShovel && "shovel"].filter(Boolean);
     let txt = parts.join(", ");
     if (eq.length) txt += (txt ? " " : "") + `(${eq.join(", ")})`;
+    if (e.obstruction) txt += (txt ? ". " : "") + "Car/obstruction on site";
     if (e.withSomeone) txt += `. With ${e.helper || "helper"}`;
     return txt ? txt[0].toUpperCase() + txt.slice(1) : "";
   }
@@ -829,13 +907,13 @@
 
     const rowHtml = (e) => e ? `<tr>
         <td class="site">${esc(e.locationName)}</td>
-        <td>${esc(e.startTime)}</td><td>${esc(e.endTime)}</td>
+        <td>${esc(e.startTime)}</td><td>${esc(e.endTime)}${isOvernight(e.startTime, e.endTime) ? "<br><small>next day</small>" : ""}</td>
         <td>${t(e.airTemp ?? e.weather?.temp)}</td><td>${t(e.pavementTemp)}</td><td>${trendSym[e.trend] || ""}</td>
         <td>${e.snowCm ? e.snowCm + " cm" : ""}</td>
         ${CONDITIONS.map(c => `<td>${tick(e.precip === c)}</td>`).join("")}
         <td>${amt(e.saltAmt, e.saltUnit)}</td><td>${amt(e.saltAltAmt, e.saltUnit)}</td><td>${amt(e.saltSandAmt, e.saltUnit)}</td>
         <td>${tick(e.plowLot || e.plowWalk || e.eqPlow || e.eqBobcat)}</td><td>${tick(e.eqShovel)}</td>
-        <td class="cmt">${esc(e.notes || autoComment(e))}</td>
+        <td class="cmt">${esc(e.notes ? e.notes + (e.obstruction && !/obstruct|car/i.test(e.notes) ? ". Car/obstruction on site" : "") : autoComment(e))}</td>
       </tr>` : `<tr>${"<td></td>".repeat(18)}</tr>`;
     const rows = list.map(rowHtml);
     while (rows.length < 8) rows.push(rowHtml(null));
@@ -901,13 +979,13 @@
       "Start", "Finish", "Hours", "Air (°C)", "Pavement (°C)", "Trend", "Snow accumulation (cm)", "Precipitation",
       "Plowed lot", "Plowed walkways", "Salted lot", "Salted walkways",
       "Salt", "Salt alternative", "Salt/Sand", "Unit", "Plow truck", "Bobcat", "Shovel",
-      "Worked with someone", "Helper", "Comments", "Sheet comments"];
+      "Finished next day", "Car/obstruction on site", "Worked with someone", "Helper", "Comments", "Sheet comments"];
     const rows = filtered().slice().reverse().map(e => [
       e.date, e.locationName, e.operator, e.fcHigh, e.fcLow, e.fcCond,
       e.startTime, e.endTime, e.hours, e.airTemp ?? e.weather?.temp, e.pavementTemp, e.trend, e.snowCm, e.precip,
       yn(e.plowLot), yn(e.plowWalk), yn(e.saltLot), yn(e.saltWalk),
       e.saltAmt, e.saltAltAmt, e.saltSandAmt, e.saltUnit, yn(e.eqPlow), yn(e.eqBobcat), yn(e.eqShovel),
-      yn(e.withSomeone), e.helper, e.notes, e.dayComment,
+      yn(isOvernight(e.startTime, e.endTime)), yn(e.obstruction), yn(e.withSomeone), e.helper, e.notes, e.dayComment,
     ]);
     const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
     download(`snowplow-${todayStr()}.csv`, "﻿" + csv, "text/csv");
