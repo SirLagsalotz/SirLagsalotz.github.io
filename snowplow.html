@@ -755,17 +755,18 @@
     flushing = (async () => {
       setSync("syncing");
       try {
-        for (const id of Object.keys(outbox)) {
-          const item = outbox[id];
-          if (item.op === "put") await api("PUT", "/entries/" + encodeURIComponent(id), item.entry);
-          else await api("DELETE", "/entries/" + encodeURIComponent(id), { updatedAt: item.updatedAt });
-          if (outbox[id] === item) { delete outbox[id]; save(KEY_OUTBOX, outbox); }
+        // keep going until the outbox is empty (new saves may arrive while uploading)
+        while (Object.keys(outbox).length) {
+          for (const id of Object.keys(outbox)) {
+            const item = outbox[id];
+            if (item.op === "put") await api("PUT", "/entries/" + encodeURIComponent(id), item.entry);
+            else await api("DELETE", "/entries/" + encodeURIComponent(id), { updatedAt: item.updatedAt });
+            if (outbox[id] === item) { delete outbox[id]; save(KEY_OUTBOX, outbox); }
+          }
         }
         setSync("ok");
       } catch (err) { setSync(failKind(err)); }
-      finally { flushing = null; }
-      if (syncState === "ok" && Object.keys(outbox).length) return flushOutbox(); // new saves came in meanwhile
-    })();
+    })().finally(() => { flushing = null; });   // runs after assignment, so it always clears
     return flushing;
   }
 
