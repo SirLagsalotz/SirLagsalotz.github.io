@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresh Ink Studio Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a busy tattoo studio: fast, clear, no fuss
+   IDEA the shop's front-desk book: every walk-in becomes a ticket that moves left to right
+   PICTURE the live pipeline board of walk-in tickets, plus a week book with hanging times
+   COLOUR white ground, ink black bar, flash red for shop leads and decisions, cobalt for artists' private clients
+   TYPE Archivo 800 display + Inter text
+   LAYOUT top bar with role switcher; owner: figures, board, then calendar|money; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--panel:light-dark(#f4f4f1,#1a1b1e);--line:light-dark(#e1e1dc,#2c2d31);--ink:light-dark(#121212,#f1f1ee);--mute:light-dark(#5a5a55,#a6a69f);--red:light-dark(#c8102e,#ff5d70);--redbg:light-dark(#fde8eb,#3a1519);--blue:light-dark(#2340b8,#93a8ff);--bluebg:light-dark(#e7ebfb,#18203f);--ok:light-dark(#1d6b45,#6fd49e);--bar:#121212}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(26px,3.4vw,38px);font-weight:800}
+h2{font-size:20px;font-weight:800;margin-bottom:12px}
+h3{font-size:16px;font-weight:700}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 14px;min-height:44px;font-weight:600}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.pri:hover{filter:brightness(1.08);border-color:var(--red)}
+.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.top{background:var(--bar);color:#f3f3ef;padding:10px max(3vw,16px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;z-index:20}
+.brand{font:800 20px Archivo,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:14px;height:14px;border-radius:50%;background:#e8203f;display:inline-block}
+.seg{display:flex;background:#2a2a2a;border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{background:transparent;color:#d8d8d2;border:0;min-height:38px;padding:6px 12px}
+.seg button[aria-pressed=true]{background:#f3f3ef;color:#121212}
+.top select{width:auto;background:#2a2a2a;color:#f3f3ef;border-color:#3a3a3a;min-height:40px}
+.top .sp{flex:1}
+.top .ghost{background:transparent;color:#f3f3ef;border-color:#444;min-height:40px}
+.tour{background:var(--redbg);border-bottom:2px solid var(--red);padding:12px max(3vw,16px);display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap}
+.tour b{color:var(--red);white-space:nowrap}
+.tour p{margin:0;flex:1 1 320px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px max(3vw,16px) 60px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px;margin-bottom:18px}
+.head p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:22px}
+.figs div{padding:12px 14px 12px 0}
+.figs b{display:block;font:800 clamp(24px,3vw,32px) Archivo,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.figs span{font-size:13px;color:var(--mute)}
+.figs .hot b{color:var(--red)}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.col{background:var(--panel);border-radius:12px;padding:10px;min-height:220px;scroll-snap-align:start}
+.col h3{font-size:14px;display:flex;justify-content:space-between;margin:2px 2px 10px}
+.col h3 span{color:var(--mute);font-weight:500}
+.tk{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-weight:400;min-height:0}
+.tk:hover{border-color:var(--ink)}
+.tk .r{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute)}
+.tk strong{display:block;font-size:15px;margin:2px 0}
+.tk em{font-style:normal;font-size:13px;color:var(--mute);display:block}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.tag.red{background:var(--redbg);color:var(--red)}
+.tag.blue{background:var(--bluebg);color:var(--blue)}
+.tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;margin-top:26px;align-items:start}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card+.card{margin-top:22px}
+.day{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.day>b{font-family:Archivo,sans-serif;font-size:15px}
+.ev{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:5px 0;align-items:baseline;grid-column:2}
+.ev time{font:700 15px Archivo,sans-serif;white-space:nowrap}
+.ev div{border-left:4px solid var(--c,var(--line));padding-left:10px}
+.ev small{color:var(--mute);display:block}
+.ev.priv div{background:repeating-linear-gradient(-45deg,transparent 0 6px,color-mix(in srgb,var(--blue) 9%,transparent) 6px 12px)}
+.ev button{all:unset;cursor:pointer;font-weight:600}
+.ev button:focus-visible{outline:2px solid var(--blue)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:6px 6px 6px 0}
+td{border-bottom:1px solid var(--line);padding:8px 6px 8px 0;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.appr{border:2px solid var(--red);border-radius:12px;padding:14px;margin-bottom:12px}
+.appr .rate{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0 8px}
+.appr .rate b{font:800 30px Archivo,sans-serif;color:var(--red);white-space:nowrap}
+.meter{height:10px;background:var(--panel);border-radius:99px;position:relative;margin:4px 0 12px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:99px}
+.meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--mute)}
+.empty{color:var(--mute);padding:14px;border:1px dashed var(--line);border-radius:10px}
+.claim{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:12px;margin-bottom:10px}
+.claim p{margin:4px 0 10px}
+.mine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mine button.link{all:unset;cursor:pointer;font-weight:700}
+.form{max-width:620px}
+.form .f{margin-bottom:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);font-weight:500}
+.chk input{width:22px;min-height:22px;height:22px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mute)}
+.done{border:2px solid var(--ok);border-radius:12px;padding:18px}
+.steps{margin:10px 0 0;padding-left:20px}
+.steps li{margin:4px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;justify-content:flex-end}
+.sheet{background:var(--bg);width:min(560px,100%);height:100%;overflow-y:auto;padding:20px 20px 40px;box-shadow:-8px 0 24px rgba(0,0,0,.2)}
+.sheet .x{float:right}
+.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 10px;font-size:14px;margin:14px 0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0}
+.act{background:var(--panel);border-radius:12px;padding:14px;margin:14px 0}
+.act h3{margin-bottom:10px}
+.th{list-style:none;padding:0;margin:8px 0}
+.th li{padding:8px 10px;border-radius:10px;margin-bottom:6px;font-size:14px;background:var(--panel)}
+.th li.sms{background:var(--bluebg);margin-left:18%}
+.th li.sys{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.th small{display:block;color:var(--mute);font-size:12px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr)}.ev{grid-column:1}.top .sp{display:none}table{font-size:13px}.th li.sms{margin-left:8%}}
+@media(prefers-reduced-motion:no-preference){.tk,.claim{transition:transform .15s}.flash{animation:fl 1.2s ease-out}@keyframes fl{from{box-shadow:0 0 0 4px var(--red)}to{box-shadow:0 0 0 0 transparent}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Fresh Ink · Studio desk</div>
+  <div class="seg" role="group" aria-label="View as">
+    <button id="r-owner" data-role="owner">Owner</button>
+    <button id="r-artist" data-role="artist">Artist</button>
+    <button id="r-client" data-role="client">Walk-in intake</button>
+  </div>
+  <select id="artistPick" aria-label="Artist"></select>
+  <span class="sp"></span>
+  <button class="ghost" id="tourBtn">Walk me through it</button>
+  <button class="ghost" id="resetBtn">Reset demo</button>
+</header>
+<div id="tour"></div>
+<main class="wrap" id="app"></main>
+<div id="modal"></div>
+<script>
+{
+const RATE=200, DEP=100, KEY='freshink-demo-v1', ETR='deposits@freshink-tattoo.com';
+const STAGES=[['new','New walk-in'],['claimed','Claimed'],['consult','Consult · deposit due'],['deposit','Consult confirmed'],['quoted','Quote needs OK'],['approved','Approved'],['booked','Tattoo booked'],['done','Paid']];
+const SN=Object.fromEntries(STAGES);
+const STYLES=['Fine line','Script','Traditional','Neo-trad','Realism','Black & grey','Japanese','Colour','Geometric','Dotwork'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $$=n=>'$'+Math.round(n).toLocaleString('en-CA');
+const day0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const at=(dd,h,m=0)=>{const d=day0();d.setDate(d.getDate()+dd);d.setHours(h,m);return d.getTime()};
+const fT=t=>new Date(t).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}).replace(':00','').replace(' a.m.','am').replace(' p.m.','pm');
+const fD=t=>new Date(t).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'});
+const fDT=t=>fD(t)+', '+fT(t);
+const toInput=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+
+function seed(){
+  const A=[
+    {id:'mika',name:'Mika',styles:['Fine line','Script'],rent:500,since:'Original',c:'#c8102e'},
+    {id:'dre',name:'Dre',styles:['Traditional','Neo-trad'],rent:500,since:'Original',c:'#d97706'},
+    {id:'jun',name:'Jun',styles:['Geometric','Dotwork','Fine line'],rent:500,since:'Original',c:'#0e7490'},
+    {id:'sol',name:'Sol',styles:['Realism','Black & grey'],rent:750,since:'Newcomer',c:'#6d28d9'},
+    {id:'rae',name:'Rae',styles:['Japanese','Colour'],rent:750,since:'Newcomer',c:'#15803d'}];
+  const L=[];let n=1032;
+  const mk=(o)=>{const l=Object.assign({id:'FI-'+(n++),lane:'shop',phone:'(555) 010-'+(1000+n),budget:'',today:false,broadcast:false,artist:null,consult:null,dep:null,quote:null,session:null,final:null,thread:[]},o);l.thread.unshift({t:o.created||at(-3,12),k:'sys',x:'Walk-in intake submitted at front desk'});L.push(l);return l};
+  const q=(h,r,s=1)=>({hours:h,rate:r,total:h*r,sessions:s,status:r>=RATE?'auto':'pending'});
+  mk({client:'Ray Okafor',idea:'Black & grey lion, upper arm',place:'Upper arm',size:'Large',style:'Realism',artist:'sol',stage:'done',created:at(-20,14),consult:at(-14,15),dep:{amt:DEP,m:'E-transfer',t:at(-15,9)},quote:q(6,200,2),session:at(-4,11),final:{amt:1100,m:'Cash',t:at(-4,18)}});
+  mk({client:'Jess Moreau',idea:'Small wrist lettering "still here"',place:'Wrist',size:'Small',style:'Script',artist:'mika',stage:'done',created:at(-9,13),consult:at(-7,12),dep:{amt:DEP,m:'E-transfer',t:at(-8,10)},quote:{hours:1.25,rate:200,total:250,sessions:1,status:'auto'},session:at(-2,16),final:{amt:150,m:'Credit',t:at(-2,17)}});
+  mk({client:'Omar Haddad',idea:'Traditional eagle across chest',place:'Chest',size:'Large',style:'Traditional',artist:'dre',stage:'booked',created:at(-10,15),consult:at(-6,13),dep:{amt:DEP,m:'E-transfer',t:at(-7,9)},quote:q(5,200,1),session:at(2,13)});
+  mk({client:'Nina Park',idea:'Peony with wind bars, colour',place:'Thigh',size:'Medium',style:'Japanese',artist:'rae',stage:'approved',created:at(-6,12),consult:at(-1,14),dep:{amt:DEP,m:'Cash',t:at(-2,15)},quote:q(4,200,1)});
+  mk({client:'Chris Velez',idea:'Script along ribs, two lines',place:'Ribs',size:'Medium',style:'Script',artist:'mika',stage:'quoted',created:at(-4,11),consult:at(0,10),dep:{amt:DEP,m:'E-transfer',t:at(-2,9)},quote:q(3,160,1)});
+  mk({client:'Ana Sousa',idea:'Mandala on back of shoulder',place:'Shoulder',size:'Medium',style:'Geometric',artist:'jun',stage:'deposit',created:at(-2,16),consult:at(0,18),dep:{amt:DEP,m:'E-transfer',t:at(-1,11)}});
+  mk({client:'Leo Brandt',idea:'Portrait of his dog Biscuit, from photo',place:'Forearm',size:'Medium',style:'Realism',artist:'sol',stage:'consult',created:at(-1,13),consult:at(1,15)});
+  mk({client:'Tess Kim',idea:'Flash swallow from the wall, today if possible',place:'Ankle',size:'Small',style:'Traditional',artist:'dre',stage:'claimed',today:true,created:at(0,11,20)});
+  mk({client:'Marcus Lee',idea:'Start of a koi sleeve, has references',place:'Full arm',size:'Sleeve',style:'Japanese',stage:'new',broadcast:true,created:at(0,12,5)});
+  mk({client:'Priya Shah',idea:'Single-stem rose, delicate',place:'Forearm',size:'Small',style:'',stage:'new',budget:'$300',created:at(0,13,40)});
+  // artist-lane private clients (artist's own DMs)
+  const P=(a,d,h,amt,done)=>L.push({id:'P-'+a+d,lane:'artist',artist:a,session:at(d,h),amt,stage:done?'done':'booked',client:'Own client',thread:[]});
+  P('mika',2,11,600);P('dre',1,12,900);P('sol',0,13,1400);P('rae',3,15,700);P('jun',4,12,500);P('dre',-5,14,800,true);P('mika',-3,12,450,true);
+  [L[0],L[1],L[2],L[3],L[4],L[5]].forEach(l=>{l.thread.push({t:l.created+36e5,k:'sys',x:'Claimed by '+A.find(a=>a.id===l.artist).name});l.thread.push({t:l.created+4e6,k:'sms',x:'Consult booked '+fDT(l.consult)+'. Send $'+DEP+' deposit by e-transfer to '+ETR+' with code '+l.id+'.'})});
+  L[4].thread.push({t:at(0,10,40),k:'note',w:'Mika',x:'Client wants it thinner than ref, about 3h. Gave a returning-friend rate.'});
+  L[6].thread.push({t:at(-1,14),k:'sys',x:'Claimed by Sol'},{t:at(-1,14,5),k:'sms',x:'Consult booked '+fDT(L[6].consult)+'. Send $'+DEP+' deposit by e-transfer to '+ETR+' with code '+L[6].id+'. Hold expires in 24h.'});
+  L[7].thread.push({t:at(0,11,30),k:'sys',x:'Claimed by Dre · same-day request'});
+  L[8].thread.push({t:at(0,12,10),k:'sys',x:'Sent to Japanese artists: Rae'});
+  return {artists:A,leads:L,seq:n,role:'owner',me:'mika'};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.leads)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const art=id=>S.artists.find(a=>a.id===id);
+const lead=id=>S.leads.find(l=>l.id===id);
+const log=(l,k,x,w)=>l.thread.push({t:Date.now(),k,x,w});
+const total=l=>l.quote?l.quote.total:0;
+const effRate=q=>q.hours?q.total/q.hours:0;
+
+// ---------- actions ----------
+const A={
+  broadcast(l,style){l.style=style;l.broadcast=true;const who=S.artists.filter(a=>a.styles.includes(style)).map(a=>a.name).join(', ')||'nobody yet';log(l,'sys','Sent to '+style+' artists: '+who)},
+  assign(l,aid){l.artist=aid;l.stage='claimed';log(l,'sys','Owner assigned to '+art(aid).name)},
+  claim(l,aid){l.artist=aid;l.stage='claimed';log(l,'sys','Claimed by '+art(aid).name)},
+  consult(l,t){l.consult=t;l.stage='consult';log(l,'sms','Hi '+l.client.split(' ')[0]+', your consult with '+art(l.artist).name+' at Fresh Ink is '+fDT(t)+'. To hold it, e-transfer $'+DEP+' to '+ETR+' with code '+l.id+' in the message. Hold expires in 24h; deposit goes toward your tattoo.')},
+  deposit(l,m){l.dep={amt:DEP,m,t:Date.now()};l.stage='deposit';log(l,'sys','Deposit $'+DEP+' received by '+m+' · consult confirmed');log(l,'sms','Got your deposit, thanks! See you '+fDT(l.consult)+'.')},
+  quick(l){l.consult=Date.now();l.dep={amt:0,m:'None (same day)',t:Date.now()};l.stage='deposit';log(l,'sys','Same-day path: desk consult with '+art(l.artist).name+' now, no deposit')},
+  quote(l,h,r,flat,s){const tot=flat>0?flat:h*r;l.quote={hours:h,rate:Math.round(tot/h),total:tot,sessions:s,status:tot/h>=RATE?'auto':'pending'};
+    if(l.quote.status==='auto'){l.stage='approved';log(l,'sys','Quote '+$$(tot)+' ('+h+'h, '+$$(tot/h)+'/hr) auto-approved: at or above shop rate')}
+    else{l.stage='quoted';log(l,'sys','Quote '+$$(tot)+' ('+h+'h, '+$$(tot/h)+'/hr) is under the $'+RATE+'/hr shop rate · sent to owner')}},
+  approve(l){l.quote.status='approved';l.stage='approved';log(l,'sys','Owner approved '+$$(l.quote.total))},
+  counter(l){const t=l.quote.hours*RATE;log(l,'sys','Owner countered: '+$$(l.quote.total)+' → '+$$(t)+' (shop rate). Artist to confirm with client.');l.quote.total=t;l.quote.rate=RATE;l.quote.status='countered';l.stage='approved'},
+  book(l,t){l.session=t;l.stage='booked';log(l,'sms','You\'re booked with '+art(l.artist).name+' on '+fDT(t)+'. Total '+$$(l.quote.total)+', $'+l.dep.amt+' deposit already applied.')},
+  pay(l,m){const due=l.quote.total-l.dep.amt;l.final={amt:due,m,t:Date.now()};l.stage='done';log(l,'sys','Final '+$$(due)+' paid by '+m+'. Split 50/50: artist '+$$(l.quote.total/2)+', shop '+$$(l.quote.total/2))},
+  note(l,x,w){log(l,'note',x,w)}
+};
+function act(name,l,...a){A[name](l,...a);save();render();if(open)openLead(l.id)}
+
+// ---------- views ----------
+let open=null;
+function tk(l){const a=art(l.artist);return `<button class="tk" data-open="${esc(l.id)}">
+  <span class="r"><span>${esc(l.id)}</span><span>${a?esc(a.name):(l.broadcast?'Sent out':'Unassigned')}</span></span>
+  <strong>${esc(l.client)}</strong><em>${esc(l.idea)}</em>
+  <span class="row" style="margin-top:6px">${l.style?`<span class="tag">${esc(l.style)}</span>`:'<span class="tag red">Needs style</span>'}${l.today?'<span class="tag red">Today</span>':''}${l.quote?`<span class="tag">${$$(l.quote.total)}</span>`:''}</span></button>`}
+
+function events(viewer){
+  const ev=[];const lo=day0().getTime(),hi=lo+7*864e5;
+  for(const l of S.leads){
+    if(viewer!=='owner'&&l.artist!==viewer)continue;
+    const a=art(l.artist);if(!a)continue;
+    if(l.lane==='artist'){if(l.stage==='booked')ev.push({t:l.session,a,priv:true,l,txt:viewer==='owner'?'Private client':'Own client · '+$$(l.amt)});continue}
+    if(['consult','deposit'].includes(l.stage)&&l.consult)ev.push({t:l.consult,a,l,txt:'Consult · '+l.client+(l.stage==='consult'?' (deposit due)':'')});
+    if(l.stage==='booked')ev.push({t:l.session,a,l,txt:'Tattoo · '+l.client});
+  }
+  return ev.filter(e=>e.t>=lo&&e.t<hi).sort((x,y)=>x.t-y.t);
+}
+function cal(viewer){
+  const ev=events(viewer);let out='';
+  for(let i=0;i<7;i++){const d=at(i,0),e=ev.filter(x=>x.t>=d&&x.t<d+864e5);if(!e.length)continue;
+    out+=`<div class="day"><b>${i===0?'Today':i===1?'Tomorrow':esc(fD(d))}</b>${e.map(x=>`<div class="ev ${x.priv?'priv':''}" style="--c:${x.a.c}"><time>${fT(x.t)}</time><div>${x.priv?esc(x.txt):`<button data-open="${esc(x.l.id)}">${esc(x.txt)}</button>`}<small>${esc(x.a.name)}${x.priv?' · artist lane, details private':''}</small></div></div>`).join('')}</div>`}
+  return out||'<p class="empty">Nothing booked this week.</p>';
+}
+function money(){
+  const shop=S.leads.filter(l=>l.lane==='shop');
+  const done=shop.filter(l=>l.stage==='done'),rev=done.reduce((s,l)=>s+total(l),0);
+  const pipe=shop.filter(l=>['approved','booked'].includes(l.stage)).reduce((s,l)=>s+total(l),0);
+  const rent=S.artists.reduce((s,a)=>s+a.rent,0);
+  return {done,rev,pipe,rent,share:rev/2};
+}
+function owner(){
+  const m=money(),shop=S.leads.filter(l=>l.lane==='shop');
+  const pend=shop.filter(l=>l.stage==='quoted'),open_=shop.filter(l=>!['done'].includes(l.stage)).length,dep=shop.filter(l=>l.stage==='consult').length;
+  const pays=[];shop.forEach(l=>{if(l.dep&&l.dep.amt)pays.push({t:l.dep.t,l,k:'Deposit',m:l.dep.m,amt:l.dep.amt});if(l.final)pays.push({t:l.final.t,l,k:'Final',m:l.final.m,amt:l.final.amt})});pays.sort((a,b)=>b.t-a.t);
+  return `<div class="head"><div><h1>${pend.length?pend.length+(pend.length>1?' quotes need':' quote needs')+' your OK':'Walk-ins are moving'}</h1><p>Every walk-in and Fresh Ink inquiry, from front desk to final payment. Artists' own clients show only as busy time.</p></div></div>
+  <div class="figs"><div><b>${open_}</b><span>Shop leads in progress</span></div><div class="${pend.length?'hot':''}"><b>${pend.length}</b><span>Quotes waiting on you</span></div><div><b>${dep}</b><span>Deposits not yet in</span></div><div><b>${$$(m.pipe)}</b><span>Approved, not yet tattooed</span></div><div><b>${$$(m.share+m.rent)}</b><span>Your month: 50% share + rent</span></div></div>
+  <div class="board" aria-label="Walk-in pipeline">${STAGES.map(([k,n])=>{const c=shop.filter(l=>l.stage===k);return `<section class="col"><h3>${n}<span>${c.length}</span></h3>${c.map(tk).join('')||'<p class="muted" style="font-size:13px;margin:4px">None</p>'}</section>`}).join('')}</div>
+  <div class="grid2"><div>
+   <div class="card"><h2>Waiting on you</h2>${pend.map(apprCard).join('')||'<p class="empty">No quotes to approve. Anything at $'+RATE+'/hr or more is approved on its own.</p>'}</div>
+   <div class="card"><h2>Shop week</h2>${cal('owner')}</div></div>
+  <div><div class="card"><h2>Month to date</h2><div class="scroll"><table><thead><tr><th>Artist</th><th>Since</th><th class="n">Walk-in work</th><th class="n">Shop 50%</th><th class="n">Rent</th></tr></thead><tbody>
+   ${S.artists.map(a=>{const w=m.done.filter(l=>l.artist===a.id).reduce((s,l)=>s+total(l),0);return `<tr><td><span class="tag" style="background:${a.c};color:#fff">${esc(a.name)}</span></td><td>${esc(a.since)}</td><td class="n">${$$(w)}</td><td class="n">${$$(w/2)}</td><td class="n">${$$(a.rent)}</td></tr>`}).join('')}
+   </tbody><tfoot><tr><td colspan="2">Total</td><td class="n">${$$(m.rev)}</td><td class="n">${$$(m.share)}</td><td class="n">${$$(m.rent)}</td></tr></tfoot></table></div>
+   <p class="muted" style="font-size:13px;margin:10px 0 0">Artists' own clients are 100% theirs and not counted here.</p></div>
+   <div class="card"><h2>Payments log</h2><div class="scroll"><table><thead><tr><th>When</th><th>Client</th><th>Type</th><th>Method</th><th class="n">Amount</th></tr></thead><tbody>${pays.slice(0,8).map(p=>`<tr><td style="white-space:nowrap">${esc(fD(p.t))}</td><td>${esc(p.l.client)}</td><td>${p.k}</td><td>${esc(p.m)}</td><td class="n">${$$(p.amt)}</td></tr>`).join('')}</tbody></table></div></div>
+  </div></div>`;
+}
+function apprCard(l){const q=l.quote,r=effRate(q);return `<div class="appr"><div class="row" style="justify-content:space-between"><h3>${esc(l.client)} · ${esc(art(l.artist).name)}</h3><span class="tag">${esc(l.id)}</span></div>
+  <p class="muted" style="margin:4px 0">${esc(l.idea)}</p><div class="rate"><b>${$$(r)}/hr</b><span>${$$(q.total)} for ${q.hours}h · shop rate $${RATE}/hr</span></div>
+  <div class="meter"><i style="width:${Math.min(100,r/250*100)}%"></i><u style="left:${RATE/250*100}%"></u></div>
+  <div class="row"><button class="pri" data-a="approve" data-id="${esc(l.id)}">Approve ${$$(q.total)}</button><button data-a="counter" data-id="${esc(l.id)}">Counter at ${$$(q.hours*RATE)}</button><button data-open="${esc(l.id)}">Open thread</button></div></div>`}
+
+function artistV(){
+  const me=art(S.me),mine=S.leads.filter(l=>l.lane==='shop'&&l.artist===me.id&&l.stage!=='done');
+  const claims=S.leads.filter(l=>l.lane==='shop'&&l.stage==='new'&&l.broadcast&&me.styles.includes(l.style));
+  const own=S.leads.filter(l=>l.lane==='artist'&&l.artist===me.id),shopDone=S.leads.filter(l=>l.lane==='shop'&&l.artist===me.id&&l.stage==='done');
+  const ownE=own.filter(l=>l.stage==='done').reduce((s,l)=>s+l.amt,0),shopE=shopDone.reduce((s,l)=>s+total(l)/2,0);
+  const next={claimed:'Book consult',consult:'Waiting on deposit',deposit:'Enter quote after consult',quoted:'Waiting on owner',approved:'Book the tattoo',booked:'Log final payment'};
+  return `<div class="head"><div><h1>${esc(me.name)}'s book</h1><p>${esc(me.styles.join(', '))} · walk-ins in your styles show up here to claim. Your own clients stay private.</p></div></div>
+  <div class="figs"><div class="${claims.length?'hot':''}"><b>${claims.length}</b><span>Walk-ins to claim</span></div><div><b>${mine.length}</b><span>Shop clients in progress</span></div><div><b>${$$(ownE)}</b><span>Own clients (100%) this month</span></div><div><b>${$$(shopE)}</b><span>Shop clients (50%) this month</span></div><div><b>${$$(ownE+shopE-me.rent)}</b><span>After ${$$(me.rent)} rent</span></div></div>
+  <div class="grid2" style="margin-top:0"><div>
+   <div class="card"><h2>Open walk-ins for you</h2>${claims.map(l=>`<div class="claim flash"><div class="row" style="justify-content:space-between"><h3>${esc(l.client)}</h3><span class="tag red">${esc(l.style)}</span></div><p>${esc(l.idea)} · ${esc(l.place)}, ${esc(l.size)}${l.today?' · <b>wants today</b>':''}</p><div class="row"><button class="pri" data-a="claim" data-id="${esc(l.id)}">Claim and meet them</button><button data-open="${esc(l.id)}">Details</button></div></div>`).join('')||'<p class="empty">No open walk-ins in your styles right now.</p>'}</div>
+   <div class="card"><h2>My shop clients</h2>${mine.map(l=>`<div class="mine"><div><button class="link" data-open="${esc(l.id)}">${esc(l.client)}</button><div class="muted" style="font-size:13px">${esc(l.idea)}</div></div><span class="tag ${['quoted','consult'].includes(l.stage)?'':'red'}">${next[l.stage]||SN[l.stage]}</span></div>`).join('')||'<p class="empty">Claim a walk-in to get started.</p>'}</div></div>
+  <div><div class="card"><h2>My week</h2>${cal(me.id)}</div>
+   <div class="card"><h2>Add my own client</h2><p class="muted" style="margin-top:-6px;font-size:14px">From your DMs. The owner sees only a busy block.</p>
+   <div class="two"><div class="f"><label for="pv-t">When</label><input id="pv-t" type="datetime-local" value="${toInput(at(3,14))}"></div><div class="f"><label for="pv-a">Price</label><input id="pv-a" type="number" min="0" step="50" value="600"></div></div>
+   <button class="dark" data-a="private" style="margin-top:10px">Add to my calendar</button></div></div></div>`;
+}
+let lastSubmitted=null;
+function client(){
+  if(lastSubmitted){const l=lead(lastSubmitted);return `<div class="form done"><h1>Thanks, ${esc(l.client.split(' ')[0])}!</h1><p>Your idea is with our artists. Here's what happens next:</p><ol class="steps"><li>An artist who does <b>${esc(l.style||'this style')}</b> picks up your request.</li><li>You get a text to book a short consult, and pay a $${DEP} e-transfer deposit (it goes toward your tattoo).</li><li>You meet your artist, plan the design together and get a price.</li><li>Book your tattoo date.</li></ol><p class="muted">Reference ${esc(l.id)}</p><button class="dark" id="again">New walk-in</button></div>`}
+  return `<div class="form"><h1>Welcome to Fresh Ink</h1><p class="muted">Tell us about your tattoo and we'll match you with the right artist.</p>
+  <form id="intake"><div class="two"><div class="f"><label for="in-n">Name</label><input id="in-n" required autocomplete="name"></div><div class="f"><label for="in-p">Mobile</label><input id="in-p" required type="tel" placeholder="(555) 010-0000"></div></div>
+  <div class="f"><label for="in-i">What do you want?</label><textarea id="in-i" required placeholder="A small moth, fine line, on my sternum"></textarea></div>
+  <div class="two"><div class="f"><label for="in-pl">Placement</label><input id="in-pl" placeholder="Forearm"></div><div class="f"><label for="in-s">Size</label><select id="in-s"><option>Small</option><option>Medium</option><option>Large</option><option>Sleeve</option></select></div></div>
+  <div class="two"><div class="f"><label for="in-st">Style, if you know</label><select id="in-st"><option value="">Not sure</option>${STYLES.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="f"><label for="in-b">Budget</label><input id="in-b" placeholder="$300"></div></div>
+  <div class="f"><label for="in-f">Reference photos</label><input id="in-f" type="file" accept="image/*" multiple></div>
+  <div class="f"><label class="chk"><input id="in-t" type="checkbox">I'd like it today if an artist is free</label></div>
+  <button class="pri" type="submit">Send to artists</button></form></div>`;
+}
+function render(){
+  for(const r of ['owner','artist','client'])$('#r-'+r).setAttribute('aria-pressed',S.role===r);
+  const p=$('#artistPick');p.innerHTML=S.artists.map(a=>`<option value="${a.id}" ${a.id===S.me?'selected':''}>${esc(a.name)}</option>`).join('');p.style.display=S.role==='artist'?'':'none';
+  $('#app').innerHTML=S.role==='owner'?owner():S.role==='artist'?artistV():client();
+  renderTour();
+}
+
+// ---------- lead sheet ----------
+function openLead(id){
+  const l=lead(id);open=id;const ow=S.role==='owner',mine=S.role==='artist'&&l.artist===S.me,can=ow||mine,a=art(l.artist);
+  let act_='';
+  if(l.stage==='new'){act_=ow?`<h3>Match an artist</h3><div class="two"><div><label for="m-s">Style</label><select id="m-s">${STYLES.map(s=>`<option ${s===l.style?'selected':''}>${s}</option>`).join('')}</select></div><div><label for="m-a">Or assign directly</label><select id="m-a">${S.artists.map(x=>`<option value="${x.id}">${esc(x.name)} · ${esc(x.styles.join(', '))}</option>`).join('')}</select></div></div><div class="row" style="margin-top:10px"><button class="pri" data-a="broadcast">Send to matching artists</button><button data-a="assign">Assign</button></div>`
+    :(S.role==='artist'&&l.broadcast&&art(S.me).styles.includes(l.style))?`<button class="pri" data-a="claim" data-id="${esc(l.id)}">Claim this walk-in</button>`:'<p class="muted">Waiting for the owner to match an artist.</p>'}
+  else if(l.stage==='claimed'&&can)act_=`<h3>Book consult with ${esc(a.name)}</h3><label for="c-t">Consult time (15–30 min)</label><input id="c-t" type="datetime-local" value="${toInput(at(1,16))}"><div class="row" style="margin-top:10px"><button class="pri" data-a="consult">Book and text deposit request</button>${l.today?'<button data-a="quick">Same day: consult at desk now</button>':''}</div>`;
+  else if(l.stage==='consult')act_=ow?`<h3>Deposit due: $${DEP}</h3><p class="muted" style="margin-top:-4px">Look for e-transfer with code <b>${esc(l.id)}</b>.</p><div class="row"><select id="d-m" style="width:auto"><option>E-transfer</option><option>Cash</option><option>Credit</option></select><button class="pri" data-a="deposit">Mark deposit received</button></div>`:`<p class="muted">Waiting on $${DEP} deposit, code ${esc(l.id)}. The owner marks it received.</p>`;
+  else if(l.stage==='deposit'&&can)act_=`<h3>Quote after consult</h3><div class="two"><div><label for="q-h">Estimated hours</label><input id="q-h" type="number" min="0.5" step="0.5" value="2"></div><div><label for="q-r">Rate per hour</label><input id="q-r" type="number" step="10" value="${RATE}"></div><div><label for="q-f">Or flat price</label><input id="q-f" type="number" step="10" placeholder="optional"></div><div><label for="q-s">Sessions</label><input id="q-s" type="number" min="1" value="1"></div></div><p class="muted" style="font-size:13px">At $${RATE}/hr or more it's approved on its own. Under that, the owner gets a request.</p><button class="pri" data-a="quote">Send quote</button>`;
+  else if(l.stage==='quoted')act_=ow?apprCard(l).replace('<button data-open="'+esc(l.id)+'">Open thread</button>',''):'<p class="muted">Quote is with the owner for approval.</p>';
+  else if(l.stage==='approved'&&can)act_=`<h3>Book the tattoo</h3>${l.quote.status==='countered'?'<p class="tag red">Owner countered: confirm new price with client</p>':''}<label for="b-t">Session</label><input id="b-t" type="datetime-local" value="${toInput(at(5,13))}"><button class="pri" data-a="book" style="margin-top:10px">Book and text client</button>`;
+  else if(l.stage==='booked'&&can)act_=`<h3>Final payment</h3><p style="margin-top:-4px">${$$(l.quote.total)} − ${$$(l.dep.amt)} deposit = <b>${$$(l.quote.total-l.dep.amt)} due</b></p><div class="row"><select id="p-m" style="width:auto"><option>Credit</option><option>Cash</option><option>E-transfer</option></select><button class="pri" data-a="pay">Log payment</button></div>`;
+  else if(l.stage==='done')act_=`<h3>Paid in full · ${$$(total(l))}</h3><p style="margin:0">Artist ${$$(total(l)/2)} · Shop ${$$(total(l)/2)}</p>`;
+  $('#modal').innerHTML=`<div class="ov" data-close="1"><aside class="sheet" role="dialog" aria-label="Lead ${esc(l.id)}"><button class="x" data-close="1">Close</button>
+  <span class="tag red">${esc(SN[l.stage])}</span><h1 style="margin-top:10px">${esc(l.client)}</h1>
+  <dl class="kv"><dt>Idea</dt><dd>${esc(l.idea)}</dd><dt>Placement</dt><dd>${esc(l.place||'—')} · ${esc(l.size||'')}</dd><dt>Style</dt><dd>${esc(l.style||'Not set')}</dd><dt>Artist</dt><dd>${a?esc(a.name):'—'}</dd><dt>Phone</dt><dd>${esc(l.phone)}</dd>${l.budget?`<dt>Budget</dt><dd>${esc(l.budget)}</dd>`:''}${l.consult?`<dt>Consult</dt><dd>${esc(fDT(l.consult))}</dd>`:''}${l.quote?`<dt>Quote</dt><dd>${$$(l.quote.total)} · ${l.quote.hours}h · ${l.quote.sessions} session${l.quote.sessions>1?'s':''}</dd>`:''}${l.session?`<dt>Tattoo</dt><dd>${esc(fDT(l.session))}</dd>`:''}<dt>Ref</dt><dd>${esc(l.id)}</dd></dl>
+  ${act_?`<div class="act">${act_}</div>`:''}
+  <h2 style="margin-top:20px">Thread</h2><p class="muted" style="font-size:13px;margin-top:-8px">Shop lead: visible to the owner and ${a?esc(a.name):'the assigned artist'}. Blue = text sent to client.</p>
+  <ul class="th">${l.thread.map(m=>`<li class="${m.k}">${m.k==='note'?'<b>'+esc(m.w)+':</b> ':''}${esc(m.x)}<small>${m.k==='sms'?'Text to client · ':''}${esc(fDT(m.t))}</small></li>`).join('')}</ul>
+  <label for="n-x">Add a note</label><textarea id="n-x" placeholder="What did you talk about?"></textarea><button data-a="note" style="margin-top:8px">Add note</button>
+  </aside></div>`;
+}
+
+// ---------- tour ----------
+let T=-1,tl=null;
+const go=(n,...x)=>{A[n](lead(tl),...x);save()},op=()=>openLead(tl);
+const TOUR=[
+ {r:'client',x:'A walk-in fills in the intake on the front-desk tablet (or by QR code). No phone calls yet.',post(){const f=(i,v)=>{const e=$(i);if(e)e.value=v};f('#in-n','Jordan Reyes');f('#in-p','(555) 010-4412');f('#in-i','Small moth, fine line, centred on sternum');f('#in-pl','Sternum');f('#in-st','Fine line')}},
+ {r:'owner',x:'It lands on the owner’s board. Tag the style and send it to matching artists, instead of calling everyone.',pre(){tl=submitIntake()},post:op},
+ {r:'artist',me:'mika',x:'Mika does fine line, so it shows up under Open walk-ins. One tap to claim.',pre(){go('broadcast','Fine line')}},
+ {r:'artist',me:'mika',x:'Mika books the consult. Jordan gets a text with the e-transfer deposit instructions and code.',pre(){go('claim','mika')},post:op},
+ {r:'owner',x:'The e-transfer comes in with the code in the message. Owner marks it received and the consult is confirmed.',pre(){go('consult',at(1,17))},post:op},
+ {r:'artist',me:'mika',x:'After meeting Jordan, Mika quotes 2.5h at $180/hr. That is under the shop rate, so it goes to the owner.',pre(){go('deposit','E-transfer')},post:op},
+ {r:'owner',x:'Owner sees the rate against the $200/hr line and approves or counters. No surprises on price.',pre(){go('quote',2.5,180,0,1)},post:op},
+ {r:'artist',me:'mika',x:'Mika books the tattoo. Jordan gets a confirmation text with the total and the deposit applied.',pre(){go('approve')},post:op},
+ {r:'artist',me:'mika',x:'Tattoo day. Log the final payment by card, cash or e-transfer and the 50/50 split is worked out.',pre(){go('book',at(6,14))},post:op},
+ {r:'owner',x:'Done. The money table and payments log are updated. That is the whole flow.',pre(){go('pay','Credit')}}];
+function renderTour(){const b=$('#tour');if(T<0){b.innerHTML='';return}const s=TOUR[T];
+  b.innerHTML=`<div class="tour"><b>Step ${T+1} of ${TOUR.length}</b><p>${esc(s.x)}</p><button class="pri" id="tNext">${T===TOUR.length-1?'Finish':'Next'}</button><button id="tEnd">End tour</button></div>`}
+function tourStep(i){if(i>=TOUR.length){T=-1;render();return}const st=TOUR[i];if(st.pre)st.pre();T=i;S.role=st.r;if(st.me)S.me=st.me;lastSubmitted=null;close_();render();if(st.post)st.post()}
+
+// ---------- events ----------
+function submitIntake(){const v=i=>$(i)?$(i).value.trim():'';
+  const l={id:'FI-'+(S.seq++),lane:'shop',client:v('#in-n')||'Walk-in',phone:v('#in-p'),idea:v('#in-i')||'—',place:v('#in-pl'),size:v('#in-s'),style:v('#in-st'),budget:v('#in-b'),today:!!($('#in-t')&&$('#in-t').checked),broadcast:false,artist:null,stage:'new',consult:null,dep:null,quote:null,session:null,final:null,thread:[{t:Date.now(),k:'sys',x:'Walk-in intake submitted at front desk'}]};
+  const nf=$('#in-f')&&$('#in-f').files.length;if(nf)l.thread.push({t:Date.now(),k:'sys',x:nf+' reference photo'+(nf>1?'s':'')+' attached'});
+  S.leads.push(l);save();return l.id}
+const close_=()=>{open=null;$('#modal').innerHTML=''};
+document.addEventListener('submit',e=>{if(e.target.id==='intake'){e.preventDefault();lastSubmitted=submitIntake();render()}});
+document.addEventListener('change',e=>{if(e.target.id==='artistPick'){S.me=e.target.value;save();render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)close_()});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-close]');if(!t)return;
+  if(t.id==='tNext')return tourStep(T+1);
+  if(t.id==='tEnd'){T=-1;close_();render();return}
+  if(t.id==='tourBtn'){close_();return tourStep(0)}
+  if(t.id==='resetBtn'){S=seed();T=-1;lastSubmitted=null;close_();save();render();return}
+  if(t.id==='again'){lastSubmitted=null;render();return}
+  if(t.dataset.role){S.role=t.dataset.role;lastSubmitted=null;close_();save();render();return}
+  if(t.dataset.close&&e.target===t)return close_();
+  if(t.dataset.open)return openLead(t.dataset.open);
+  const a=t.dataset.a;if(!a)return;
+  const l=lead(t.dataset.id||open),num=i=>parseFloat($(i)&&$(i).value)||0,tm=i=>{const v=$(i)&&$(i).value;return v?new Date(v).getTime():Date.now()};
+  if(a==='private'){S.leads.push({id:'P-'+Date.now(),lane:'artist',artist:S.me,session:tm('#pv-t'),amt:num('#pv-a'),stage:'booked',client:'Own client',thread:[]});save();render();return}
+  if(!l)return;
+  if(a==='broadcast')act('broadcast',l,$('#m-s').value);
+  else if(a==='assign')act('assign',l,$('#m-a').value);
+  else if(a==='claim'){act('claim',l,S.me);if(!open)openLead(l.id)}
+  else if(a==='consult')act('consult',l,tm('#c-t'));
+  else if(a==='quick')act('quick',l);
+  else if(a==='deposit')act('deposit',l,$('#d-m').value);
+  else if(a==='quote'){const h=num('#q-h')||1;act('quote',l,h,num('#q-r')||RATE,num('#q-f'),num('#q-s')||1)}
+  else if(a==='approve'||a==='counter')act(a,l);
+  else if(a==='book')act('book',l,tm('#b-t'));
+  else if(a==='pay')act('pay',l,$('#p-m').value);
+  else if(a==='note'){const x=$('#n-x').value.trim();if(x)act('note',l,x,S.role==='owner'?'Owner':art(S.me).name)}
+});
+render();
+}
+</script>
+</body>
+</html>
